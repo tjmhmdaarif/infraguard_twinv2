@@ -22,6 +22,7 @@ import {
   SENSOR_REGISTRY,
   } from './config.ts';
   import { isSharedMailerConfigured, sendSharedMailerMessage } from './mailer.ts';
+import { publishEvent, setLocalSink } from './platform/pubsub.ts';
 import {
   acknowledgeAlertInDb,
   findActiveDedupeAlert,
@@ -99,7 +100,7 @@ export function getSseClientCount(): number {
   return sseClients.size;
 }
 
-export function broadcastSse(event: string, data: unknown) {
+function writeToSseClients(event: string, data: unknown): void {
   for (const client of sseClients) {
     try {
       client(event, data);
@@ -107,6 +108,14 @@ export function broadcastSse(event: string, data: unknown) {
       // ignore disconnected stream
     }
   }
+}
+
+export function initSsePubSub(): void {
+  setLocalSink(writeToSseClients);
+}
+
+export function broadcastSse(event: string, data: unknown) {
+  publishEvent(event, data);
 }
 
 export function isValidOutboundWebhookUrl(rawUrl: string): boolean {

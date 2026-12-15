@@ -82,6 +82,36 @@ import type {
   VehicleRoutingMode,
 } from './src/types/infraguard.ts';
 
+import {
+  addAuditLog,
+  ensurePlatformSchema,
+  getFlag,
+  listAuditLogs,
+  listFlags,
+  setFlag,
+} from './server/platform/store.ts';
+import {
+  countVaultEntries,
+  deleteVaultEntry,
+  listVaultEntries,
+  putVaultEntry,
+} from './server/platform/vault.ts';
+import { attachUser, ensureAdmins, requireAdmin, requireAuth } from './server/platform/rbac.ts';
+import { getLLMStatus } from './server/platform/llm.ts';
+import { getPubSubMode, initPubSub } from './server/platform/pubsub.ts';
+import { initSsePubSub } from './server/pipeline.ts';
+
+import {
+  flushOverrides,
+  handleOverride,
+  initMeshSchema,
+  meshStatus,
+  recordBeacon,
+  restoreMaster,
+  simulateMasterCutoff,
+  verifyDeviceToken,
+} from './server/platform/mesh.ts';
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -163,6 +193,12 @@ export function createApp(): Promise<express.Express> {
 
 async function buildExpressApp(): Promise<express.Express> {
   const app = express();
+  ensurePlatformSchema();
+    initMeshSchema();
+    ensureAdmins();
+  initSsePubSub();
+  await initPubSub();
+  app.use(attachUser);
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use((_req: Request, res: Response, next: NextFunction) => {
@@ -897,25 +933,168 @@ async function buildExpressApp(): Promise<express.Express> {
     const user = getUserFromSessionToken(getSessionTokenFromRequest(req));
     return res.json({
       user: user
-        ? {
-            id: user.id,
-            email: user.email,
-            display_name: user.display_name,
-            provider: user.provider,
-            email_verified: user.email_verified,
-          }
-        : null,
+              ? {
+                  id: user.id,
+                  email: user.email,
+                  display_name: user.display_name,
+                  provider: user.provider,
+                  email_verified: user.email_verified,
+                  role: req.igUser?.role || 'VIEWER',
+                }
+              : null,
     });
   });
 
   app.post('/api/auth/logout', (req: Request, res: Response) => {
-      destroySession(getSessionTokenFromRequest(req));
-      const secure = process.env.NODE_ENV === 'production' || Boolean(req.secure);
-      res.clearCookie('ig_session', { httpOnly: true, sameSite: 'lax', secure, path: '/' });
-      return res.json({ ok: true });
+        destroySession(getSessionTokenFromRequest(req));
+        const secure = process.env.NODE_ENV === 'production' || Boolean(req.secure);
+        res.clearCookie('ig_session', { httpOnly: true, sameSite: 'lax', secure, path: '/' });
+        return res.json({ ok: true });
+      });
+
+    // Admin console: encrypted vault (masked reads), feature flags, audit log, status.
+    app.get('/api/admin/vault', requireAdmin, (_req: Request, res: Response) => {
+      if (!getFlag('vault_rbac')) return res.status(503).json({ error: 'vault_rbac is disabled' });
+      res.json({ entries: listVaultEntries(), count: countVaultEntries() });
     });
 
-  app.post('/api/notifications/digest', dispatchLimiter, async (req: Request, res: Response) => {
+    app.post('/api/admin/vault', requireAdmin, (req: Request, res: Response) => {
+      if (!getFlag('vault_rbac')) return res.status(503).json({ error: 'vault_rbac is disabled' });
+      try {
+        const entry = putVaultEntry({
+          service: String(req.body?.service || ''),
+          account: String(req.body?.account || ''),
+          secret: String(req.body?.secret ?? ''),
+          note: req.body?.note ? String(req.body.note) : undefined,
+        });
+        addAuditLog(req.igUser?.email || 'admin', 'vault.put', `${entry.service}:${entry.account}`, 'OK', {
+          id: entry.id,
+          hint: entry.hint,
+        });
+        res.status(201).json(entry);
+      } catch (error) {
+        addAuditLog(req.igUser?.email || 'admin', 'vault.put', String(req.body?.service || '?'), 'ERROR', {
+          message: (error as Error).message,
+        });
+        res.status(400).json({ error: (error as Error).message });
+      }
+    });
+
+    app.delete('/api/admin/vault/:id', requireAdmin, (req: Request, res: Response) => {
+      if (!getFlag('vault_rbac')) return res.status(503).json({ error: 'vault_rbac is disabled' });
+      const ok = deleteVaultEntry(String(req.params.id));
+      if (!ok) return res.status(404).json({ error: 'Vault entry not found' });
+      addAuditLog(req.igUser?.email || 'admin', 'vault.delete', String(req.params.id), 'OK', {});
+      res.json({ ok: true });
+    });
+
+    app.get('/api/admin/audit', requireAdmin, (req: Request, res: Response) => {
+      const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
+      res.json({ entries: listAuditLogs(limit) });
+    });
+
+    app.get('/api/admin/flags', requireAdmin, (_req: Request, res: Response) => {
+      res.json({ flags: listFlags() });
+    });
+
+    app.put('/api/admin/flags', requireAdmin, (req: Request, res: Response) => {
+      const incoming = req.body?.flags as Record<string, unknown> | undefined;
+      if (!incoming || typeof incoming !== 'object') {
+        return res.status(400).json({ error: 'flags object required' });
+      }
+      const updated: Record<string, boolean> = {};
+      try {
+        for (const [key, value] of Object.entries(incoming)) {
+          if (typeof value !== 'boolean') {
+            return res.status(400).json({ error: `flag ${key} must be a boolean` });
+          }
+          setFlag(key, value);
+          updated[key] = value;
+        }
+      } catch (error) {
+        return res.status(400).json({ error: (error as Error).message });
+      }
+      addAuditLog(req.igUser?.email || 'admin', 'flags.update', 'feature_flags', 'OK', updated);
+      res.json({ flags: listFlags() });
+    });
+
+    app.get('/api/admin/status', requireAdmin, (_req: Request, res: Response) => {
+        res.json({
+          flags: listFlags(),
+          vault_entries: countVaultEntries(),
+          pubsub: getPubSubMode(),
+          audit_tail: listAuditLogs(5),
+          uptime_seconds: Math.round(process.uptime()),
+        });
+      });
+
+      app.get('/api/admin/mesh', requireAdmin, (_req: Request, res: Response) => {
+        res.json(meshStatus());
+      });
+
+      app.post('/api/admin/mesh/simulate-cutoff', requireAdmin, (req: Request, res: Response) => {
+        const result = simulateMasterCutoff();
+        addAuditLog(
+          req.igUser?.email || 'admin',
+          'mesh.simulate_cutoff',
+          'NODE-Z5-BASE',
+          result.elected ? 'OK' : 'NO_ELECTION',
+          result
+        );
+        res.json({ result, mesh: meshStatus() });
+      });
+
+      app.post('/api/admin/mesh/flush', requireAdmin, (req: Request, res: Response) => {
+        const flushed = flushOverrides();
+        addAuditLog(req.igUser?.email || 'admin', 'mesh.flush', 'override_inbox', 'OK', flushed);
+        res.json({ flushed, remaining: flushed.remaining, mesh: meshStatus() });
+      });
+
+      app.post('/api/admin/mesh/restore-master', requireAdmin, (req: Request, res: Response) => {
+        const result = restoreMaster();
+        addAuditLog(req.igUser?.email || 'admin', 'mesh.restore_master', 'NODE-Z5-BASE', 'OK', result);
+        res.json({ result, mesh: meshStatus() });
+      });
+
+      app.post('/api/admin/mesh/nodes/:id/beacon', requireAdmin, (req: Request, res: Response) => {
+        const node = recordBeacon(String(req.params.id), {
+          cellular_up: req.body?.cellular_up,
+          battery_pct: req.body?.battery_pct,
+          rssi: req.body?.rssi,
+        });
+        if (!node) return res.status(404).json({ error: 'Unknown mesh node' });
+        res.json({ ok: true, node });
+      });
+
+    app.get('/api/llm/status', requireAuth, async (_req: Request, res: Response) => {
+        res.json(await getLLMStatus());
+      });
+
+      app.get('/api/mesh/status', requireAuth, (_req: Request, res: Response) => {
+        res.json(meshStatus());
+      });
+
+      app.post('/api/mesh/beacon', (req: Request, res: Response) => {
+        const verified = verifyDeviceToken(getBearerToken(req));
+        if (!verified) return res.status(401).json({ error: 'Valid device JWT required' });
+        const node = recordBeacon(verified.sub, {
+          cellular_up: req.body?.cellular_up,
+          battery_pct: req.body?.battery_pct,
+          rssi: req.body?.rssi,
+        });
+        if (!node) return res.status(404).json({ error: 'Unknown mesh node' });
+        res.json({ ok: true, node });
+      });
+
+      // Substitute-master ingest path: device JWT + X-Epoch-Id, idempotent, priority-0 fast lane.
+      app.post('/api/telemetry/override', ingestLimiter, (req: Request, res: Response) => {
+        const rawEpoch = Number(req.headers['x-epoch-id'] || 0);
+        const epochHeader = Number.isFinite(rawEpoch) && rawEpoch > 0 ? rawEpoch : null;
+        const result = handleOverride(req.body, { token: getBearerToken(req), epochHeader });
+        res.status(result.status).json(result.body);
+      });
+
+    app.post('/api/notifications/digest', dispatchLimiter, async (req: Request, res: Response) => {
     const rawSource = String(req.body?.source_mode || 'ALL');
     const sourceFilter = rawSource === 'ALL' || VALID_SOURCE_MODES.has(rawSource)
       ? (rawSource as SourceMode | 'ALL')

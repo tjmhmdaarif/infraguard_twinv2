@@ -39,7 +39,7 @@ if (!fs.existsSync(DATA_DIR)) {
 }
 
 export const DB_PATH = path.join(DATA_DIR, 'infraguard.db');
-const db = new Database(DB_PATH);
+export const db = new Database(DB_PATH);
 
 try {
   db.pragma('journal_mode = WAL');
