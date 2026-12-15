@@ -1,0 +1,108 @@
+{
+  "dataset": {
+    "path": "data\\processed\\infraguard_verified_synth.parquet",
+    "rows": 500000,
+    "windows": 49995,
+    "train_windows": 34996,
+    "test_windows": 14999,
+    "source_mode": "CALIBRATED_SYNTH",
+    "is_simulated": 0
+  },
+  "classifier": {
+    "model": "fault_classifier.onnx",
+    "backend": "LightGBM",
+    "classes": [
+      "NORMAL",
+      "SINGLE_SENSOR_FAULT",
+      "THERMAL_EXPANSION_DRIFT",
+      "CABLE_OVERLOAD",
+      "JOINT_LOCKUP",
+      "MASTER_NODE_CUTOFF"
+    ],
+    "onnx_class_order": [
+      "CABLE_OVERLOAD",
+      "JOINT_LOCKUP",
+      "MASTER_NODE_CUTOFF",
+      "NORMAL",
+      "SINGLE_SENSOR_FAULT",
+      "THERMAL_EXPANSION_DRIFT"
+    ],
+    "macro_f1": 0.9739226848571727,
+    "recall": {
+      "NORMAL": 1.0,
+      "SINGLE_SENSOR_FAULT": 0.7625994694960212,
+      "THERMAL_EXPANSION_DRIFT": 1.0,
+      "CABLE_OVERLOAD": 1.0,
+      "JOINT_LOCKUP": 1.0,
+      "MASTER_NODE_CUTOFF": 1.0
+    },
+    "critical_classes_3_4_recall_100": true,
+    "promotion_gate_pass": true,
+    "onnx_latency": {
+      "p50_ms": 0.5837000207975507,
+      "p95_ms": 4.486384982010349,
+      "runs": 200
+    },
+    "precision": {
+      "NORMAL": 0.9573758780807239,
+      "SINGLE_SENSOR_FAULT": 1.0,
+      "THERMAL_EXPANSION_DRIFT": 1.0,
+      "CABLE_OVERLOAD": 1.0,
+      "JOINT_LOCKUP": 1.0,
+      "MASTER_NODE_CUTOFF": 1.0
+    },
+    "f1": {
+      "NORMAL": 0.9782238442822384,
+      "SINGLE_SENSOR_FAULT": 0.8653122648607976,
+      "THERMAL_EXPANSION_DRIFT": 1.0,
+      "CABLE_OVERLOAD": 1.0,
+      "JOINT_LOCKUP": 1.0,
+      "MASTER_NODE_CUTOFF": 1.0
+    },
+    "support": {
+      "NORMAL": 8041,
+      "SINGLE_SENSOR_FAULT": 1508,
+      "THERMAL_EXPANSION_DRIFT": 1585,
+      "CABLE_OVERLOAD": 1870,
+      "JOINT_LOCKUP": 992,
+      "MASTER_NODE_CUTOFF": 491
+    },
+    "evaluated_windows": 14487,
+    "transition_windows": 512,
+    "all_test_macro_f1": 0.9682766251212063,
+    "split": "time-based 70/30; gate on pure single-label windows, transitions reported separately"
+  },
+  "st_gae": {
+    "model": "st_gae.onnx",
+    "onnx_latency": {
+      "p50_ms": 0.4558500077109784,
+      "p95_ms": 7.7470100019127095,
+      "runs": 200
+    }
+  },
+  "forecaster": {
+    "model": "ttm_forecaster.onnx",
+    "context": 512,
+    "horizon": 64,
+    "onnx_latency": {
+      "p50_ms": 0.37975001032464206,
+      "p95_ms": 11.734624972450547,
+      "runs": 100
+    }
+  },
+  "goldfish": {
+    "weights": {
+      "zscore": 0.3,
+      "ewma": 0.2,
+      "rate": 0.15,
+      "iforest": 0.35
+    },
+    "target_latency_ms": 1.0
+  },
+  "substitutions": [
+    "ST-GAE uses a GATv2-style attention layer plus a temporal 1D conv (not a full GATv2+TC stack)",
+    "Forecaster is a compact strided TCN, not a fine-tuned IBM Granite TTM",
+    "Classifier is LightGBM exported to ONNX via onnxmltools"
+  ],
+  "training_seconds": 330.82
+}
