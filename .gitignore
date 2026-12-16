@@ -13,3 +13,6 @@ ml_service/**/__pycache__/
 /data/infraguard_migrated_backup.db
 /data/infraguard_migrated_backup.json
 /data/infraguard_new.db
+__pycache__/
+*.pyc
+.pytest_cache/
