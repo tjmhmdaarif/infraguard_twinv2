@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import crypto from 'crypto';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import { spawn } from 'child_process';
+import { existsSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { DEFAULT_GMAIL_RECIPIENT } from './server/defaults.ts';
@@ -1419,7 +1421,39 @@ const isMainModule = Boolean(
   process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 );
 
+function startAuxiliaryInference(): void {
+  if (process.env.INFRAGUARD_AUX_LOCAL === '0') return;
+  const serviceDir = path.resolve(process.cwd(), 'ml_service');
+  const moduleDir = path.join(serviceDir, 'ml_engine');
+  if (!existsSync(path.join(moduleDir, 'real_data_http.py'))) return;
+
+  const python = process.env.PYTHON_CMD || 'python3';
+  const port = process.env.AUXILIARY_ML_LOCAL_PORT || '8101';
+  const child = spawn(
+    python,
+    ['-m', 'ml_engine.real_data_http', '--host', '127.0.0.1', '--port', port],
+    {
+      cwd: serviceDir,
+      env: {
+        ...process.env,
+        INFRAGUARD_REAL_DATA_MODELS: '1',
+        HOST: '127.0.0.1',
+        PORT: port,
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  );
+
+  child.stdout?.on('data', (chunk) => process.stdout.write(`[aux-ml] ${chunk}`));
+  child.stderr?.on('data', (chunk) => process.stderr.write(`[aux-ml] ${chunk}`));
+  child.on('exit', (code, signal) => {
+    console.warn(`[aux-ml] inference service exited code=${code} signal=${signal}`);
+  });
+  console.log(`[aux-ml] local inference service starting on 127.0.0.1:${port}`);
+}
+
 if (isMainModule && !process.env.VERCEL) {
+  startAuxiliaryInference();
   createApp()
     .then((app) => {
       const PORT = Number(process.env.PORT) || 3000;

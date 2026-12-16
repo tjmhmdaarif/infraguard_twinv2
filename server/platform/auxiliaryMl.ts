@@ -17,9 +17,11 @@ function validFeatureMatrix(value: unknown, count: number): value is number[][] 
   );
 }
 
+const LOCAL_INFERENCE_URL = 'http://127.0.0.1:8101';
+
 function getInferenceUrl(): URL | null {
-  const raw = process.env.AUXILIARY_ML_URL?.trim();
-  if (!raw || raw.length > 2048) return null;
+  const raw = process.env.AUXILIARY_ML_URL?.trim() || LOCAL_INFERENCE_URL;
+  if (raw.length > 2048) return null;
   try {
     const url = new URL(raw);
     const localHost = ['127.0.0.1', 'localhost', '::1'].includes(url.hostname);
