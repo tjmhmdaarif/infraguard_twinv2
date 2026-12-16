@@ -32,6 +32,7 @@
 - Verification: Python inference/HTTP tests 6/6, app platform 8/8, mesh 6/6, TypeScript clean, Vite production build passed (existing chunk-size warning); real ONNX verifier prints `VERIFY_OK`. CNN ONNX compared to PyTorch: max abs diff 1.04e-7 logits / 5.96e-8 probabilities.
 - Local Node → Python → actual network ONNX inference smoke passed through the admin-gated proxy using a temporary DB; the flag was reset to OFF afterward. Invalid Python API feature width returned 400.
 - No remote model endpoint is configured and nothing has been deployed or connected to live telemetry. Need a private HTTPS inference endpoint and matching token before enabling/deploying.
+- Local commit `197fb1d` contains the integration/docs; it is **not pushed**. Live check on 2026-12-16: `/api/health` returned ok after a spin-down (uptime 5s, 414 rows) but `persistent_disk_configured: false`; the new `/api/admin/auxiliary-ml/status` route returned 404, confirming the live service is still the old build. Pushing/deploying now risks resetting SQLite because Render has no persistent disk attached, so push/deploy remains blocked until that disk is attached and the private inference endpoint/token exist.
 
 ## Key Takeaways / Functional Delta
 

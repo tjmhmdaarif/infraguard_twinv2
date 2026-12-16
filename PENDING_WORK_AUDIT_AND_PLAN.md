@@ -2,7 +2,7 @@
 
 ## Baseline audit (2026-12-16)
 
-- Two code locations exist: app repository `C:/Users/muham/infraguard_workspace/infraguard_twinv2` (git branch `main`, baseline commit `afce1bf`; local uncommitted integration/docs changes; no commit or deployment) and separate ML workspace `C:/Users/muham/infraguard_ml` (not a git repository; outputs must not be blindly committed or copied wholesale).
+- Two code locations exist: app repository `C:/Users/muham/infraguard_workspace/infraguard_twinv2` (git branch `main`, local commit `197fb1d` not pushed; baseline commit `afce1bf`) and separate ML workspace `C:/Users/muham/infraguard_ml` (not a git repository; outputs must not be blindly committed or copied wholesale).
 - App server entrypoint is root `server.ts`; mesh routes already exist there and are auth-protected. Live Render previously returned 404 for `/api/mesh/status` and `/api/admin/status`, so the deployed app was behind the local source at the time of the last check.
 - The ML directory has exported models/metrics and a small opt-in app contract: Python inference service + authenticated Node proxy. Keep the boundary separate; do not alter the existing six-class classifier or its schemas.
 - Current real-data model evidence: Passive LoRaWAN macro F1 0.996276 on later-period n=48,176; Antwerp mean/median/P95 error 392.43/210.38/1373.49 m on time holdout; SDNET 44-feature LightGBM macro F1 0.620566, cracked recall 0.333 on grouped n=500; Z24 macro F1 0.368093 on held-out setups, gate fail.
@@ -30,7 +30,8 @@
 
 ### P4 — Deployment and live proof
 - Before deployment, provide a private HTTPS inference URL and matching `AUXILIARY_ML_TOKEN`, then add/configure the Python model service on a private network. Keep the feature flag off until both services pass live inference smokes.
-- Push/deploy app changes only after all local gates and inspect changed-file scope; verify new-code-only status and inference behavior, existing health/routes, and rollback. No external deployment made in this phase.
+- **Blocked on two concrete preconditions:** (1) Render live service reports `persistent_disk_configured: false` (414 rows, spin-down observed), so a deploy can reset SQLite; attach the disk/fix the service settings first. (2) No private HTTPS inference URL/token exists for the Python model service. A local Node → Python → ONNX smoke passes (HTTP 200, invalid shape 400), and the app build is committed locally as `197fb1d` but not pushed; live `/api/admin/auxiliary-ml/status` is still 404 (old build).
+- After both preconditions are met and live smokes pass: push, verify the new build with the new-code-only route, confirm health/routes and flag-off fallback, and keep a rollback path. No external deployment made.
 - Acceptance: live response proves new build, actual ONNX output on admitted model, and default/off fallback. A 404/old response means not deployed.
 
 
