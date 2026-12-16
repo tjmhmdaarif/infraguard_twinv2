@@ -6,3 +6,5 @@ coverage/
 *.log
 .env*
 !.env.example
+
+ml_service/**/__pycache__/
