@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Pool } from 'pg';
 import { db } from './db.ts';
 
@@ -13,6 +14,12 @@ const pool = connectionString
   : null;
 
 const SNAPSHOT_TABLE = 'infraguard_sqlite_snapshots';
+const HISTORY_TABLE = 'infraguard_snapshot_history';
+
+let lastPersistedAt: string | null = null;
+let lastPersistedHash: string | null = null;
+let lastPersistedRowCount: number | null = null;
+let lastPersistError: string | null = null;
 
 function listTables(): string[] {
   return (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as { name: string }[])
@@ -47,6 +54,13 @@ async function ensureSnapshotTable(): Promise<void> {
       payload JSONB NOT NULL,
       row_count INTEGER NOT NULL,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS ${HISTORY_TABLE} (
+      history_id BIGSERIAL PRIMARY KEY,
+      snapshot_hash TEXT NOT NULL,
+      payload JSONB NOT NULL,
+      row_count INTEGER NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
 }
@@ -96,14 +110,56 @@ export async function persistDurableSnapshot(): Promise<void> {
     await ensureSnapshotTable();
     const payload = readSnapshot();
     const rowCount = localRowCount();
+    const payloadText = JSON.stringify(payload);
+    const snapshotHash = createHash('sha256').update(payloadText).digest('hex');
+    const persistedAt = new Date().toISOString();
     await pool.query(
       `INSERT INTO ${SNAPSHOT_TABLE} (snapshot_id, payload, row_count, updated_at)
        VALUES (1, $1::jsonb, $2, NOW())
        ON CONFLICT (snapshot_id) DO UPDATE SET payload = EXCLUDED.payload, row_count = EXCLUDED.row_count, updated_at = NOW()`,
-      [JSON.stringify(payload), rowCount],
+      [payloadText, rowCount],
     );
+    await pool.query(
+      `INSERT INTO ${HISTORY_TABLE} (snapshot_hash, payload, row_count, created_at)
+       VALUES ($1, $2::jsonb, $3, $4)
+       ON CONFLICT DO NOTHING`,
+      [snapshotHash, payloadText, rowCount, persistedAt],
+    );
+    await pool.query(
+      `DELETE FROM ${HISTORY_TABLE}
+       WHERE history_id NOT IN (SELECT history_id FROM ${HISTORY_TABLE} ORDER BY created_at DESC LIMIT 10)`,
+    );
+    lastPersistedAt = persistedAt;
+    lastPersistedHash = snapshotHash;
+    lastPersistedRowCount = rowCount;
+    lastPersistError = null;
   } catch (error) {
-    console.error('[durable-db] persist failed:', error instanceof Error ? error.message : error);
+    lastPersistError = error instanceof Error ? error.message : String(error);
+    console.error('[durable-db] persist failed:', lastPersistError);
+  }
+}
+
+export async function getDurableDatabaseStatus(): Promise<Record<string, unknown>> {
+  if (!pool) return { configured: false };
+  try {
+    await ensureSnapshotTable();
+    const result = await pool.query<{ snapshot_hash: string; row_count: number; created_at: string }>(
+      `SELECT snapshot_hash, row_count, created_at FROM ${HISTORY_TABLE} ORDER BY created_at DESC LIMIT 1`,
+    );
+    const history = await pool.query<{ count: string }>(`SELECT COUNT(*)::text AS count FROM ${HISTORY_TABLE}`);
+    const latest = result.rows[0];
+    return {
+      configured: true,
+      history_count: Number(history.rows[0]?.count || 0),
+      last_snapshot: latest ? {
+        hash: latest.snapshot_hash,
+        row_count: Number(latest.row_count),
+        created_at: latest.created_at,
+      } : null,
+      last_persist_error: lastPersistError,
+    };
+  } catch (error) {
+    return { configured: true, error: error instanceof Error ? error.message : String(error) };
   }
 }
 

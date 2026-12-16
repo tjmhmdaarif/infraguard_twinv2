@@ -103,7 +103,7 @@ import { getLLMStatus } from './server/platform/llm.ts';
 import { getPubSubMode, initPubSub } from './server/platform/pubsub.ts';
 import { auxiliaryModelConfig, proxyAuxiliaryInference } from './server/platform/auxiliaryMl.ts';
 import { initSsePubSub } from './server/pipeline.ts';
-import { hydrateFromDurable, isDurableDatabaseConfigured, persistDurableSnapshot } from './server/durableSnapshot.ts';
+import { getDurableDatabaseStatus, hydrateFromDurable, isDurableDatabaseConfigured, persistDurableSnapshot } from './server/durableSnapshot.ts';
 
 import {
   flushOverrides,
@@ -264,6 +264,10 @@ async function buildExpressApp(): Promise<express.Express> {
             },
       timestamp: new Date().toISOString(),
     });
+  });
+
+  app.get('/api/storage/durable', async (_req: Request, res: Response) => {
+    res.json(await getDurableDatabaseStatus());
   });
 
   // SSE live telemetry & alert updates (no proxy buffering)
