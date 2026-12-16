@@ -6,6 +6,7 @@ export const DEFAULT_FLAGS: Record<string, boolean> = {
   multi_llm_router: true,
   multi_node_failover: true,
   elephant_goldfish_ml: true,
+  real_data_aux_models: false,
 };
 
 const FLAG_KEYS = new Set(Object.keys(DEFAULT_FLAGS));

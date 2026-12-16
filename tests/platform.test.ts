@@ -275,6 +275,90 @@ test('Phase 1: feature flags toggle live without restart and are audited', async
   assert.equal(on.body.flags.multi_llm_router, true);
 });
 
+test('Phase 3: real-data auxiliary inference is disabled by default and requires admin', async () => {
+  const flags = await req('GET', '/api/admin/flags', { cookie: adminCookie });
+  assert.equal(flags.status, 200);
+  assert.equal(flags.body.flags.real_data_aux_models, false);
+
+  const disabled = await req('POST', '/api/auxiliary-ml/network', {
+    cookie: adminCookie,
+    body: { features: [Array(19).fill(0)] },
+  });
+  assert.equal(disabled.status, 503);
+  assert.equal(disabled.body.error, 'auxiliary_models_disabled');
+
+  const unauthenticated = await req('POST', '/api/auxiliary-ml/network', {
+    body: { features: [Array(19).fill(0)] },
+  });
+  assert.equal(unauthenticated.status, 401);
+  const unauthStatus = await req('GET', '/api/admin/auxiliary-ml/status');
+  assert.equal(unauthStatus.status, 401);
+  process.env.AUXILIARY_ML_URL = 'https://ml.example.invalid';
+  const untrustedRemote = await req('GET', '/api/admin/auxiliary-ml/status', { cookie: adminCookie });
+  assert.equal(untrustedRemote.status, 200);
+  assert.equal(untrustedRemote.body.configured, false);
+  process.env.AUXILIARY_ML_TOKEN = 'test-only-token';
+  process.env.AUXILIARY_ML_URL = 'http://ml.example.invalid';
+  const insecureRemote = await req('GET', '/api/admin/auxiliary-ml/status', { cookie: adminCookie });
+  assert.equal(insecureRemote.body.configured, false);
+  process.env.AUXILIARY_ML_URL = '';
+  process.env.AUXILIARY_ML_TOKEN = '';
+});
+
+test('Phase 3: enabled auxiliary inference proxies bounded input and returns upstream output', async () => {
+  const fake = createServer((incoming, response) => {
+    let body = '';
+    incoming.on('data', (chunk) => { body += chunk; });
+    incoming.on('end', () => {
+      response.setHeader('Content-Type', 'application/json');
+      response.end(JSON.stringify({ ok: true, url: incoming.url, results: [{ accepted: true, input: JSON.parse(body) }] }));
+    });
+  });
+  fake.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve, reject) => {
+    fake.once('listening', resolve);
+    fake.once('error', reject);
+  });
+  const port = (fake.address() as { port: number }).port;
+  process.env.AUXILIARY_ML_URL = `http://127.0.0.1:${port}`;
+  await req('PUT', '/api/admin/flags', {
+    cookie: adminCookie,
+    body: { flags: { real_data_aux_models: true } },
+  });
+
+  const response = await req('POST', '/api/auxiliary-ml/network', {
+    cookie: adminCookie,
+    body: { features: [Array(19).fill(0)] },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.url, '/v1/network');
+  assert.equal(response.body.results.length, 1);
+  assert.equal(response.body.results[0].input.features.length, 1);
+
+  const invalidModel = await req('POST', '/api/auxiliary-ml/z24', {
+    cookie: adminCookie,
+    body: { features: [Array(513).fill(0)] },
+  });
+  assert.equal(invalidModel.status, 404);
+  const invalidShape = await req('POST', '/api/auxiliary-ml/network', {
+    cookie: adminCookie,
+    body: { features: [Array(18).fill(0)] },
+  });
+  assert.equal(invalidShape.status, 400);
+  const oversized = await req('POST', '/api/auxiliary-ml/network', {
+    cookie: adminCookie,
+    body: { features: Array(33).fill(Array(19).fill(0)) },
+  });
+  assert.equal(oversized.status, 400);
+
+  process.env.AUXILIARY_ML_URL = '';
+  await req('PUT', '/api/admin/flags', {
+    cookie: adminCookie,
+    body: { flags: { real_data_aux_models: false } },
+  });
+  await new Promise<void>((resolve) => fake.close(() => resolve()));
+});
+
 test('Phase 1: pub/sub delivers events to live SSE clients', async () => {
   const waiting = sseEvent((event) => event === 'platform.test');
   await new Promise((resolve) => setTimeout(resolve, 150));

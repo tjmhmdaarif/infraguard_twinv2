@@ -99,6 +99,7 @@ import {
 import { attachUser, ensureAdmins, requireAdmin, requireAuth } from './server/platform/rbac.ts';
 import { getLLMStatus } from './server/platform/llm.ts';
 import { getPubSubMode, initPubSub } from './server/platform/pubsub.ts';
+import { auxiliaryModelConfig, proxyAuxiliaryInference } from './server/platform/auxiliaryMl.ts';
 import { initSsePubSub } from './server/pipeline.ts';
 
 import {
@@ -995,6 +996,14 @@ async function buildExpressApp(): Promise<express.Express> {
 
     app.get('/api/admin/flags', requireAdmin, (_req: Request, res: Response) => {
       res.json({ flags: listFlags() });
+    });
+
+    app.get('/api/admin/auxiliary-ml/status', requireAdmin, (_req: Request, res: Response) => {
+      res.json(auxiliaryModelConfig());
+    });
+
+    app.post('/api/auxiliary-ml/:model', requireAdmin, async (req: Request, res: Response) => {
+      await proxyAuxiliaryInference(req, res);
     });
 
     app.put('/api/admin/flags', requireAdmin, (req: Request, res: Response) => {
