@@ -297,7 +297,7 @@ export const OverviewAndTwinView: React.FC<OverviewAndTwinViewProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 sm:px-4 py-2.5 sm:py-3">
         <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
           <div className="flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 p-1 overflow-x-auto max-w-full">
-            {(['ALL', 'HARDWARE_MQTT', 'SIMULATION', 'DEMO'] as const).map((m) => (
+            {(['ALL', 'HARDWARE_MQTT', 'CALIBRATED_SYNTH', 'SIMULATION', 'DEMO'] as const).map((m) => (
               <button
                 key={m}
                 type="button"

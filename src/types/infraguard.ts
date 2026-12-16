@@ -1,4 +1,4 @@
-export type SourceMode = 'HARDWARE_MQTT' | 'SIMULATION' | 'DEMO';
+export type SourceMode = 'HARDWARE_MQTT' | 'CALIBRATED_SYNTH' | 'SIMULATION' | 'DEMO';
 
 export type Severity = 'CRITICAL' | 'WARNING' | 'INFO';
 

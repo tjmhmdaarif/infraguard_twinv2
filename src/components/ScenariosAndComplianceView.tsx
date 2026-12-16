@@ -434,6 +434,7 @@ export const ScenariosAndComplianceView: React.FC<ScenariosAndComplianceViewProp
               <option value="SIMULATION">SIMULATION (Illustrative)</option>
               <option value="DEMO">DEMO (Illustrative)</option>
               <option value="HARDWARE_MQTT">HARDWARE_MQTT (Live Profile Test)</option>
+              <option value="CALIBRATED_SYNTH">CALIBRATED_SYNTH (ML Stream)</option>
             </select>
           </div>
         </div>
@@ -544,6 +545,7 @@ export const ScenariosAndComplianceView: React.FC<ScenariosAndComplianceViewProp
             >
               <option value="ALL">ALL (Mixed · Illustrative)</option>
               <option value="HARDWARE_MQTT">HARDWARE_MQTT (Certified)</option>
+              <option value="CALIBRATED_SYNTH">CALIBRATED_SYNTH (ML)</option>
               <option value="SIMULATION">SIMULATION (Illustrative)</option>
               <option value="DEMO">DEMO (Illustrative)</option>
             </select>

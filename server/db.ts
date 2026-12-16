@@ -52,7 +52,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS telemetry_readings (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     timestamp TEXT NOT NULL,
-    source_mode TEXT NOT NULL CHECK (source_mode IN ('HARDWARE_MQTT', 'SIMULATION', 'DEMO')),
+    source_mode TEXT NOT NULL CHECK (source_mode IN ('HARDWARE_MQTT', 'CALIBRATED_SYNTH', 'SIMULATION', 'DEMO')),
     bridge_id TEXT NOT NULL,
     zone_id TEXT NOT NULL,
     sensor_id TEXT NOT NULL,
@@ -71,7 +71,7 @@ db.exec(`
     alert_id TEXT PRIMARY KEY,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
-    source_mode TEXT NOT NULL CHECK (source_mode IN ('HARDWARE_MQTT', 'SIMULATION', 'DEMO')),
+    source_mode TEXT NOT NULL CHECK (source_mode IN ('HARDWARE_MQTT', 'CALIBRATED_SYNTH', 'SIMULATION', 'DEMO')),
     bridge_id TEXT NOT NULL,
     zone_id TEXT NOT NULL,
     sensor_id TEXT NOT NULL,
@@ -220,6 +220,76 @@ db.exec(`
 `);
 
 // Migrate existing vehicle_routing_rules CHECK constraint if created before MAINTENANCE_LOCK was added
+// Extend the legacy SQLite CHECK constraints additively for calibrated model data.
+function ensureCalibratedSynthSchema(): void {
+  const telemetrySql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'telemetry_readings'").get() as { sql?: string } | undefined;
+  const telemetryColumns = db.prepare('PRAGMA table_info(telemetry_readings)').all() as { name: string }[];
+  const telemetryNeedsRebuild = Boolean(telemetrySql?.sql && !telemetrySql.sql.includes('CALIBRATED_SYNTH'));
+  const addSimulationMarker = !telemetryColumns.some((column) => column.name === 'is_simulated');
+  if (!telemetryNeedsRebuild && !addSimulationMarker) return;
+  db.pragma('foreign_keys = OFF');
+  try {
+    db.transaction(() => {
+      if (telemetryNeedsRebuild) {
+        db.exec(`
+          CREATE TABLE telemetry_readings_new (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp TEXT NOT NULL,
+            source_mode TEXT NOT NULL CHECK (source_mode IN ('HARDWARE_MQTT', 'CALIBRATED_SYNTH', 'SIMULATION', 'DEMO')),
+            bridge_id TEXT NOT NULL,
+            zone_id TEXT NOT NULL,
+            sensor_id TEXT NOT NULL,
+            metric_name TEXT NOT NULL,
+            raw_value REAL NOT NULL,
+            calibrated_value REAL NOT NULL,
+            unit TEXT NOT NULL,
+            health_score REAL NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('NORMAL', 'WARNING', 'CRITICAL', 'STALE')),
+            is_simulated INTEGER NOT NULL DEFAULT 0
+          );
+          INSERT INTO telemetry_readings_new (id, timestamp, source_mode, bridge_id, zone_id, sensor_id, metric_name, raw_value, calibrated_value, unit, health_score, status)
+          SELECT id, timestamp, source_mode, bridge_id, zone_id, sensor_id, metric_name, raw_value, calibrated_value, unit, health_score, status FROM telemetry_readings;
+          DROP TABLE telemetry_readings;
+          ALTER TABLE telemetry_readings_new RENAME TO telemetry_readings;
+          CREATE INDEX IF NOT EXISTS idx_telemetry_ts ON telemetry_readings (timestamp DESC, source_mode);
+          CREATE INDEX IF NOT EXISTS idx_telemetry_sensor ON telemetry_readings (sensor_id, timestamp DESC);
+        `);
+      } else if (addSimulationMarker) {
+        db.exec('ALTER TABLE telemetry_readings ADD COLUMN is_simulated INTEGER NOT NULL DEFAULT 0');
+      }
+      const alertsSql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'alerts'").get() as { sql?: string } | undefined;
+      if (alertsSql?.sql && !alertsSql.sql.includes('CALIBRATED_SYNTH')) {
+        db.exec(`
+          CREATE TABLE alerts_new AS SELECT * FROM alerts WHERE 0;
+          DROP TABLE alerts_new;
+        `);
+        db.exec(`
+          CREATE TABLE alerts_new (
+            alert_id TEXT PRIMARY KEY, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            source_mode TEXT NOT NULL CHECK (source_mode IN ('HARDWARE_MQTT', 'CALIBRATED_SYNTH', 'SIMULATION', 'DEMO')),
+            bridge_id TEXT NOT NULL, zone_id TEXT NOT NULL, sensor_id TEXT NOT NULL,
+            severity TEXT NOT NULL CHECK (severity IN ('CRITICAL', 'WARNING', 'INFO')),
+            cause TEXT NOT NULL, value_display TEXT NOT NULL, threshold_display TEXT NOT NULL,
+            health_score REAL NOT NULL, status TEXT NOT NULL CHECK (status IN ('UNACKNOWLEDGED', 'ACKNOWLEDGED', 'ESCALATED')),
+            dedupe_key TEXT NOT NULL, occurrence_count INTEGER NOT NULL DEFAULT 1, root_cause TEXT NOT NULL,
+            contributing_factors_json TEXT NOT NULL, recommended_actions_json TEXT NOT NULL,
+            enrichment_source TEXT NOT NULL DEFAULT 'DETERMINISTIC', escalation_due_at TEXT NOT NULL, escalated_at TEXT
+          );
+          INSERT INTO alerts_new SELECT * FROM alerts;
+          DROP TABLE alerts;
+          ALTER TABLE alerts_new RENAME TO alerts;
+          CREATE INDEX IF NOT EXISTS idx_alerts_dedupe ON alerts (dedupe_key, severity, status);
+          CREATE INDEX IF NOT EXISTS idx_alerts_status ON alerts (status, created_at DESC);
+        `);
+      }
+    })();
+  } finally {
+    db.pragma('foreign_keys = ON');
+  }
+}
+
+ensureCalibratedSynthSchema();
+
 const vrrDdl = db
   .prepare(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'vehicle_routing_rules'`)
   .get() as { sql?: string } | undefined;

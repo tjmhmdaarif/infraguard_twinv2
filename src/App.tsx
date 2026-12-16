@@ -571,6 +571,7 @@ export default function App() {
       !autoStreamWhenIdle ||
       scenarioStatus === 'running' ||
       sourceMode === 'HARDWARE_MQTT' ||
+      sourceMode === 'CALIBRATED_SYNTH' ||
       mqttStatus.connected ||
       sensors.length === 0
     ) {

@@ -132,7 +132,7 @@ function getBearerToken(req: Request): string | null {
   return token.length > 10 && token.length < 4096 ? token : null;
 }
 
-const VALID_SOURCE_MODES = new Set<string>(['HARDWARE_MQTT', 'SIMULATION', 'DEMO']);
+const VALID_SOURCE_MODES = new Set<string>(['HARDWARE_MQTT', 'CALIBRATED_SYNTH', 'SIMULATION', 'DEMO']);
 const VALID_FORMATS = new Set<string>(['CSV', 'JSON', 'SUMMARY']);
 const VALID_PROFILE_MODES = new Set<string>(['LIVE', 'ESCALATION', 'DUPLICATE_TEST']);
 const VALID_SEVERITIES = new Set<string>(['INFO', 'WARNING', 'CRITICAL']);
@@ -355,6 +355,38 @@ async function buildExpressApp(): Promise<express.Express> {
       res.json(result);
     } catch (err: any) {
       res.status(400).json({ error: err?.message || 'Ingestion failed' });
+    }
+  });
+
+  app.post('/api/ml/sync-stream', requireAdmin, ingestLimiter, async (req: Request, res: Response) => {
+    if (!getFlag('elephant_goldfish_ml')) return res.status(503).json({ error: 'elephant_goldfish_ml is disabled' });
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const readings = Array.isArray(body.readings) ? body.readings.slice(0, 128) : [];
+    if (!readings.length || readings.some((reading: any) => !Number.isFinite(Number(reading?.raw_value)))) {
+      return res.status(400).json({ error: 'readings must contain finite raw_value entries' });
+    }
+    try {
+      const result = await runIngestionPipeline({
+        source_mode: 'CALIBRATED_SYNTH',
+        bridge_id: typeof body.bridge_id === 'string' ? body.bridge_id : undefined,
+        readings: readings.map((reading: any) => ({
+          sensor_id: typeof reading.sensor_id === 'string' ? reading.sensor_id : undefined,
+          esp32_field: typeof reading.esp32_field === 'string' ? reading.esp32_field : undefined,
+          raw_value: Number(reading.raw_value),
+          anomaly_cause: typeof reading.anomaly_cause === 'string' ? reading.anomaly_cause : undefined,
+        })),
+        useAi: false,
+        skipNotificationDispatch: true,
+      });
+      res.json({
+        source_mode: 'CALIBRATED_SYNTH',
+        is_simulated: false,
+        model_stream: 'elephant_goldfish',
+        sse_event: 'calibrated_stream_update',
+        ...result,
+      });
+    } catch (err: any) {
+      res.status(400).json({ error: err?.message || 'Calibrated stream failed' });
     }
   });
 

@@ -488,7 +488,7 @@ export const POSTGRES_COMPATIBLE_SCHEMA_SQL = `-- InfraGuard 2.0 Postgres-Compat
 CREATE TABLE IF NOT EXISTS telemetry_readings (
   id BIGSERIAL PRIMARY KEY,
   timestamp TIMESTAMPTZ NOT NULL,
-  source_mode TEXT NOT NULL CHECK (source_mode IN ('HARDWARE_MQTT', 'SIMULATION', 'DEMO')),
+  source_mode TEXT NOT NULL CHECK (source_mode IN ('HARDWARE_MQTT', 'CALIBRATED_SYNTH', 'SIMULATION', 'DEMO')),
   bridge_id TEXT NOT NULL,
   zone_id TEXT NOT NULL,
   sensor_id TEXT NOT NULL,
@@ -497,7 +497,8 @@ CREATE TABLE IF NOT EXISTS telemetry_readings (
   calibrated_value DOUBLE PRECISION NOT NULL,
   unit TEXT NOT NULL,
   health_score DOUBLE PRECISION NOT NULL,
-  status TEXT NOT NULL CHECK (status IN ('NORMAL', 'WARNING', 'CRITICAL', 'STALE'))
+  status TEXT NOT NULL CHECK (status IN ('NORMAL', 'WARNING', 'CRITICAL', 'STALE')),
+  is_simulated BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE INDEX IF NOT EXISTS idx_telemetry_ts_source ON telemetry_readings (timestamp DESC, source_mode);
@@ -506,7 +507,7 @@ CREATE TABLE IF NOT EXISTS alerts (
   alert_id TEXT PRIMARY KEY,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL,
-  source_mode TEXT NOT NULL CHECK (source_mode IN ('HARDWARE_MQTT', 'SIMULATION', 'DEMO')),
+  source_mode TEXT NOT NULL CHECK (source_mode IN ('HARDWARE_MQTT', 'CALIBRATED_SYNTH', 'SIMULATION', 'DEMO')),
   bridge_id TEXT NOT NULL,
   zone_id TEXT NOT NULL,
   sensor_id TEXT NOT NULL,
