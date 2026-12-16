@@ -236,6 +236,110 @@ test('Phase 2: device beacons refresh node health and unauthenticated override i
   assert.equal(z4.cellular_up, true);
 });
 
+test('Phase 2: soak test - 1280 unique overrides, 250 duplicates, zero loss', async () => {
+  const token = signDeviceToken({ sub: 'NODE-Z4-PYLON', epoch: 3 });
+  const startMs = Date.now() - 3 * 3600_000;
+  const p1Timestamps = Array.from({ length: 1200 }, (_, index) => startMs + index * 1000);
+  const p0Timestamps = Array.from({ length: 80 }, (_, index) => startMs + 2_000_000 + index * 1000);
+  const rangeStart = new Date(startMs).toISOString();
+  const rangeEnd = new Date(startMs + 3_600_000).toISOString();
+
+  const countInRange = () =>
+    (
+      db
+        .prepare(
+          'SELECT COUNT(*) AS n FROM telemetry_readings WHERE sensor_id = ? AND timestamp >= ? AND timestamp <= ?'
+        )
+        .get(sensor, rangeStart, rangeEnd) as { n: number }
+    ).n;
+  const distinctInRange = () =>
+    (
+      db
+        .prepare(
+          'SELECT COUNT(DISTINCT timestamp) AS n FROM telemetry_readings WHERE sensor_id = ? AND timestamp >= ? AND timestamp <= ?'
+        )
+        .get(sensor, rangeStart, rangeEnd) as { n: number }
+    ).n;
+
+  const before = (await req('GET', '/api/mesh/status', { cookie: adminCookie })).body.counters;
+  const flushBefore = await req('POST', '/api/admin/mesh/flush', { cookie: adminCookie });
+  assert.equal(flushBefore.body.flushed.remaining, 0);
+  const baselineTelemetry = countInRange();
+
+  for (let index = 0; index < p1Timestamps.length; index += 40) {
+    const readings = p1Timestamps.slice(index, index + 40).map((timestamp) => ({
+      bridge_id: bridge,
+      sensor_id: sensor,
+      sample_timestamp_ms: timestamp,
+      value: 4000 + (index % 97),
+      unit: 'kN',
+      priority: 1,
+    }));
+    const response = await req('POST', '/api/telemetry/override', {
+      cookie: adminCookie,
+      token,
+      epoch: 3,
+      body: { readings },
+    });
+    assert.equal(response.status, 200);
+    assert.ok(response.body.results.every((row: any) => row.result === 'queued'));
+  }
+
+  const duplicateBatch = await req('POST', '/api/telemetry/override', {
+    cookie: adminCookie,
+    token,
+    epoch: 3,
+    body: {
+      readings: p1Timestamps.slice(0, 250).map((timestamp) => ({
+        bridge_id: bridge,
+        sensor_id: sensor,
+        sample_timestamp_ms: timestamp,
+        value: 4100,
+        unit: 'kN',
+        priority: 1,
+      })),
+    },
+  });
+  assert.equal(duplicateBatch.status, 200);
+  assert.ok(duplicateBatch.body.results.every((row: any) => row.result === 'duplicate'));
+
+  const urgentBatch = await req('POST', '/api/telemetry/override', {
+    cookie: adminCookie,
+    token,
+    epoch: 3,
+    body: {
+      readings: p0Timestamps.map((timestamp) => ({
+        bridge_id: bridge,
+        sensor_id: sensor,
+        sample_timestamp_ms: timestamp,
+        value: 4300,
+        unit: 'kN',
+        priority: 0,
+      })),
+    },
+  });
+  assert.equal(urgentBatch.status, 200);
+  assert.ok(urgentBatch.body.results.every((row: any) => row.result === 'flushed'));
+
+  const midFlush = (await req('GET', '/api/mesh/status', { cookie: adminCookie })).body;
+  assert.equal(midFlush.queue_depth, 1200);
+  assert.equal(midFlush.counters.duplicates - before.duplicates, 250);
+  assert.equal(midFlush.counters.received - before.received, 1280);
+  assert.equal(midFlush.counters.flushed - before.flushed, 80);
+
+  const flushed = await req('POST', '/api/admin/mesh/flush', { cookie: adminCookie });
+  assert.equal(flushed.status, 200);
+  assert.equal(flushed.body.flushed.flushed, 1200);
+  assert.equal(flushed.body.flushed.remaining, 0);
+
+  const after = (await req('GET', '/api/mesh/status', { cookie: adminCookie })).body;
+  assert.equal(after.counters.received - before.received, 1280);
+  assert.equal(after.counters.flushed - before.flushed, 1280);
+  assert.equal(after.counters.duplicates - before.duplicates, 250);
+  assert.equal(countInRange() - baselineTelemetry, 1280);
+  assert.equal(distinctInRange(), 1280);
+});
+
 test.after(() => {
   server.close();
   server.closeAllConnections?.();
