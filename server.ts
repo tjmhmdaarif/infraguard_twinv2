@@ -381,7 +381,8 @@ async function buildExpressApp(): Promise<express.Express> {
       res.json({
         source_mode: 'CALIBRATED_SYNTH',
         is_simulated: false,
-        model_stream: 'elephant_goldfish',
+        model_stream: 'calibrated_ingestion',
+        inference_backend: 'deterministic_pipeline',
         sse_event: 'calibrated_stream_update',
         ...result,
       });
