@@ -407,6 +407,12 @@ async function buildExpressApp(): Promise<express.Express> {
       const gmailToken = getBearerToken(req);
       const reqOrigin = getSafeReqOrigin(req);
 
+      if (scenarioId === 'master-node-cutoff') {
+        if (!getFlag('multi_node_failover')) return res.status(503).json({ error: 'multi_node_failover is disabled' });
+        const mesh = simulateMasterCutoff();
+        return res.json({ scenario_id: scenarioId, source_mode: sourceMode, mesh });
+      }
+
       if (scenarioId === 'monsoon-runoff') {
         const result = await runIngestionPipeline({
           source_mode: sourceMode,
@@ -1150,6 +1156,7 @@ async function buildExpressApp(): Promise<express.Express> {
 
       // Substitute-master ingest path: device JWT + X-Epoch-Id, idempotent, priority-0 fast lane.
       app.post('/api/telemetry/override', ingestLimiter, (req: Request, res: Response) => {
+        if (!getFlag('multi_node_failover')) return res.status(503).json({ error: 'multi_node_failover is disabled' });
         const rawEpoch = Number(req.headers['x-epoch-id'] || 0);
         const epochHeader = Number.isFinite(rawEpoch) && rawEpoch > 0 ? rawEpoch : null;
         const result = handleOverride(req.body, { token: getBearerToken(req), epochHeader });

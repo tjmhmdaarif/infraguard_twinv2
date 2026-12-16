@@ -295,6 +295,15 @@ export const SCENARIOS: ScenarioDefinition[] = [
     summary: 'Simulates an intermittent ESP32 telemetry dropout across Z2/Z3 nodes so operators can verify alert deduplication and node diagnostics.',
   },
   {
+    id: 'master-node-cutoff',
+    title: 'Master Base Station Cutoff',
+    subtitle: 'Five-node mesh failover with substitute-master promotion',
+    source_mode: 'SIMULATION',
+    severity: 'CRITICAL',
+    summary: 'Exercises the six-second master cutoff, epoch increment, substitute election, and priority queue rerouting path without touching hardware.',
+  },
+
+  {
     id: 'coastal-cyclone',
     title: 'Combined Traffic + Rain',
     subtitle: 'Cyclonic crosswind, heavy storm runoff & high river surge',

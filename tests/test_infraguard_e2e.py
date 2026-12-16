@@ -19,7 +19,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 NPM = "npm.cmd" if os.name == "nt" else "npm"
-ML = Path(os.environ.get("INFRA_GUARD_ML_DIR", str(ROOT.parent.parent / "infraguard_ml")))
+DEFAULT_ML = ROOT if (ROOT / "ml_engine").exists() and (ROOT / "models" / "exported").exists() else ROOT.parent.parent / "infraguard_ml"
+ML = Path(os.environ.get("INFRA_GUARD_ML_DIR", str(DEFAULT_ML)))
 MODELS = ML / "models" / "exported"
 
 ort = pytest.importorskip("onnxruntime")
