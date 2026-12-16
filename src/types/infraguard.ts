@@ -34,7 +34,8 @@ export type NavView =
   | 'alerts'
   | 'data-flow'
   | 'hardware'
-  | 'settings';
+  | 'settings'
+  | 'admin';
 
 export interface CustomBridgeAsset {
   id: string;

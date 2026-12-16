@@ -14,12 +14,14 @@ import {
   Moon,
   Radio,
   Settings,
+  ShieldCheck,
   Sun,
   Workflow,
   X,
 } from 'lucide-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCenterView } from './components/AlertCenterView';
+import { AdminConsoleView, type AdminAccess } from './components/AdminConsoleView';
 import { DataFlowAndHardwareView } from './components/DataFlowAndHardwareView';
 import { EmergencyBanner } from './components/EmergencyBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -72,6 +74,7 @@ const NAV_ITEMS: Array<{ id: NavView; label: string; icon: React.ComponentType<{
   { id: 'data-flow', label: 'Data Flow', icon: GitBranch },
   { id: 'hardware', label: 'Hardware', icon: Cpu },
   { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'admin', label: 'Admin', icon: ShieldCheck },
 ];
 
 const MOBILE_BAR_ITEMS: Array<{ id: NavView; label: string; icon: React.ComponentType<{ className?: string }> }> = [
@@ -257,6 +260,28 @@ export default function App() {
       }
     };
   }, []);
+
+  // Administrator access is server-authoritative: probe /api/admin/status and never
+  // trust a client-supplied role flag. Non-admins get no nav entry and no admin data.
+  const [adminState, setAdminState] = useState<AdminAccess>('checking');
+
+  const checkAdminAccess = useCallback(async () => {
+    try {
+      const response = await fetch('/api/admin/status', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      if (response.ok) setAdminState('admin');
+      else if (response.status === 401 || response.status === 403) setAdminState('denied');
+      else setAdminState('error');
+    } catch {
+      setAdminState('error');
+    }
+  }, []);
+
+  useEffect(() => {
+    void checkAdminAccess();
+  }, [checkAdminAccess]);
 
   const fetchBootstrap = useCallback(
     async (opts?: { preserveStreamHistory?: boolean }) => {
@@ -1175,7 +1200,7 @@ export default function App() {
     );
   }
 
-  const activeNavItem = NAV_ITEMS.find((n) => n.id === activeView)!;
+  const activeNavItem = NAV_ITEMS.find((n) => n.id === activeView) || NAV_ITEMS[NAV_ITEMS.length - 1];
   const openCriticalAlerts = alerts.filter((a) => a.severity === 'CRITICAL' && a.status !== 'ACKNOWLEDGED');
 
   return (
@@ -1212,7 +1237,7 @@ export default function App() {
           </div>
 
           <nav className="p-3 space-y-1">
-            {NAV_ITEMS.map((item) => {
+            {NAV_ITEMS.filter((item) => item.id !== 'admin' || adminState === 'admin').map((item) => {
               const Icon = item.icon;
               const isActive = activeView === item.id;
               return (
@@ -1450,6 +1475,14 @@ export default function App() {
               onSignOutGmail={handleSignOutGmail}
               onSendRealtimeEmail={handleSendRealtimeEmail}
               gmailAuthError={gmailAuthError}
+              onNotify={showToast}
+            />
+          )}
+
+          {activeView === 'admin' && (
+            <AdminConsoleView
+              adminState={adminState}
+              onRetryAdminCheck={checkAdminAccess}
               onNotify={showToast}
             />
           )}

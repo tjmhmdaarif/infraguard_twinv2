@@ -16,3 +16,5 @@ ml_service/**/__pycache__/
 __pycache__/
 *.pyc
 .pytest_cache/
+infraguard_data/*.db
+infraguard_data/*.db-*
