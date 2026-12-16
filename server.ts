@@ -254,6 +254,8 @@ async function buildExpressApp(): Promise<express.Express> {
       uptime_seconds: Math.round(process.uptime()),
       storage: {
               persistent_disk_configured: Boolean(process.env.RENDER_DISK_PATH?.trim()),
+              durable_database_configured: isDurableDatabaseConfigured(),
+              durable_database_provider: isDurableDatabaseConfigured() ? 'postgres_snapshot' : null,
               rows_total:
                 dbSummary.telemetry_rows +
                 dbSummary.alerts_rows +
