@@ -621,8 +621,8 @@ export function getRoutingSettings(): RoutingSettings {
     dedupe_cooldown_sec: Number(row.dedupe_cooldown_sec) || 300,
     sla_critical_minutes: Number(row.sla_critical_minutes) || 15,
     sla_warning_minutes: Number(row.sla_warning_minutes) || 60,
-    mqtt_broker_url: row.mqtt_broker_url || '',
-    mqtt_topic: row.mqtt_topic || 'infraguard/sensors',
+    mqtt_broker_url: row.mqtt_broker_url || process.env.MQTT_BROKER_URL?.trim() || '',
+    mqtt_topic: row.mqtt_topic || process.env.MQTT_TOPIC?.trim() || 'infraguard/sensors',
     mqtt_connected: false,
     rain_adc_inverted: Boolean(row.rain_adc_inverted),
   };

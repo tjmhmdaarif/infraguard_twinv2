@@ -48,9 +48,13 @@ export function connectMqttBridge(brokerUrl?: string, topic?: string) {
   }
 
   try {
+    const username = process.env.MQTT_USERNAME?.trim();
+    const password = process.env.MQTT_PASSWORD;
     client = mqtt.connect(targetUrl, {
       connectTimeout: 5000,
       reconnectPeriod: 10000,
+      ...(username ? { username } : {}),
+      ...(password ? { password } : {}),
     });
 
     client.on('connect', () => {
