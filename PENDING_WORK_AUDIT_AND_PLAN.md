@@ -30,8 +30,8 @@
 
 ### P4 — Deployment and live proof
 - Before deployment, provide a private HTTPS inference URL and matching `AUXILIARY_ML_TOKEN`, then add/configure the Python model service on a private network. Keep the feature flag off until both services pass live inference smokes.
-- **Blocked on two concrete preconditions:** (1) Render live service reports `persistent_disk_configured: false` (414 rows, spin-down observed), so a deploy can reset SQLite; attach the disk/fix the service settings first. (2) No private HTTPS inference URL/token exists for the Python model service. A local Node → Python → ONNX smoke passes (HTTP 200, invalid shape 400), and the app build is committed locally as `197fb1d` but not pushed; live `/api/admin/auxiliary-ml/status` is still 404 (old build).
-- After both preconditions are met and live smokes pass: push, verify the new build with the new-code-only route, confirm health/routes and flag-off fallback, and keep a rollback path. No external deployment made.
+- **Blocked on two concrete preconditions:** (1) Render dashboard confirms the live service is on the **Free** plan with **no persistent disk** (`srv-dcbu2tcipgvc738a8s00`, project `intialmvp`), and Render disks require Starter; a deploy would reset SQLite (414 rows, spin-down observed). (2) No private HTTPS inference URL/token exists for the Python model service. A local Node → Python → ONNX smoke passes (HTTP 200, invalid shape 400), and the app build is committed locally as `197fb1d` but not pushed; live `/api/admin/auxiliary-ml/status` is still 404 (old build, last successful deploy `ad38537`).
+- After both preconditions are met and live smokes pass: push, deploy, verify the new build with the new-code-only route, confirm health/routes and flag-off fallback, and keep a rollback path. No external deployment made.
 - Acceptance: live response proves new build, actual ONNX output on admitted model, and default/off fallback. A 404/old response means not deployed.
 
 
