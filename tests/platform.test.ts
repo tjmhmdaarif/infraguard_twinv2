@@ -368,6 +368,20 @@ test('Phase 1: pub/sub delivers events to live SSE clients', async () => {
   assert.equal(received.data.hello, 'world');
 });
 
+test('Phase 1: alert acknowledgment requires an authenticated session', async () => {
+  const anonymous = await req('POST', '/api/alerts/acknowledge', {
+    body: { alert_id: 'ALT-VERIFY-BOGUS', acknowledged_by: 'anon', action_taken: 'none' },
+  });
+  assert.equal(anonymous.status, 401);
+
+  const authenticated = await req('POST', '/api/alerts/acknowledge', {
+    cookie: adminCookie,
+    body: { alert_id: 'ALT-VERIFY-BOGUS', acknowledged_by: 'tester', action_taken: 'none' },
+  });
+  assert.equal(authenticated.status, 404);
+  assert.equal(authenticated.body.error, 'Alert not found');
+});
+
 test.after(() => {
   server.close();
   server.closeAllConnections?.();

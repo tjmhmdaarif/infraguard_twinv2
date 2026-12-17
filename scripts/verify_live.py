@@ -199,10 +199,10 @@ def check_admin_mesh_requires_auth(base_url: str) -> None:
     )
 
 
-def check_alert_ack_rejects_bad_request(base_url: str) -> None:
-    # The ack endpoint is intentionally callable without a bearer session (one-click
-    # link / UI flow). What must never happen is acknowledging a non-existent alert.
-    # A bogus id must therefore 404 and must never return 200.
+def check_alert_ack_requires_auth(base_url: str) -> None:
+    # The UI acknowledgment endpoint now requires a session; the HMAC one-click
+    # link is a separate endpoint. A request without a session must get 401 and
+    # must never acknowledge anything.
     req = request.Request(
         base_url.rstrip("/") + "/api/alerts/acknowledge",
         data=json.dumps(
@@ -228,17 +228,17 @@ def check_alert_ack_rejects_bad_request(base_url: str) -> None:
     except Exception as exc:  # noqa: BLE001
         error_text = str(exc)
 
-    ok = status in (400, 404) and b"\"alert_id\"" not in body[:200].lower()
-    detail = f"POST /api/alerts/acknowledge with bogus alert id -> {status}"
+    ok = status == 401
+    detail = f"POST /api/alerts/acknowledge without a session -> {status}"
     if body:
         detail += f" body={body[:200].decode('utf-8', 'replace')!r}"
     if error_text:
         detail += f" error={error_text}"
     if not ok:
-        detail += " [expected 400/404 and no acknowledgement]"
-    record("POST /api/alerts/acknowledge rejects bogus alert (no ack)", ok, detail)
-    if status == 200:
-        print("  WARNING: acknowledgement endpoint returned 200 for a bogus alert id")
+        detail += " [expected 401]"
+    record("POST /api/alerts/acknowledge without a session -> 401", ok, detail)
+    if not ok:
+        print("  WARNING: unauthenticated acknowledgement was not rejected with 401")
 
 
 def main() -> int:
@@ -255,7 +255,7 @@ def main() -> int:
     check_calibrated_telemetry(base_url)
     check_sse_stream(base_url)
     check_admin_mesh_requires_auth(base_url)
-    check_alert_ack_rejects_bad_request(base_url)
+    check_alert_ack_requires_auth(base_url)
 
     print("-" * 78)
     for name, passed, detail in RESULTS:

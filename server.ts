@@ -619,9 +619,9 @@ async function buildExpressApp(): Promise<express.Express> {
     });
   });
 
-  app.post('/api/alerts/acknowledge', (req: Request, res: Response) => {
+  app.post('/api/alerts/acknowledge', requireAuth, (req: Request, res: Response) => {
     const alertId = String(req.body?.alert_id || '').trim().slice(0, 64);
-    const acknowledgedBy = String(req.body?.acknowledged_by || '').trim().slice(0, 80);
+    const acknowledgedBy = String(req.body?.acknowledged_by || req.igUser?.email || '').trim().slice(0, 80);
     const actionTaken = (String(req.body?.action_taken || 'Investigating').trim() || 'Investigating').slice(0, 80);
     const notes = String(req.body?.notes || '').trim().slice(0, 400);
     const rawChannel = String(req.body?.channel || 'UI').toUpperCase();
