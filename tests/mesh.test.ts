@@ -23,6 +23,19 @@ const { db, upsertEmailUser } = await import('../server/db.ts');
 const { createSessionForUser } = await import('../server/emailOtp.ts');
 const { signDeviceToken } = await import('../server/platform/mesh.ts');
 
+// Isolate the shared Redis mesh store: a previous run or manual failover can leave
+// mesh:state behind, which would corrupt the epoch/active_substitute assertions below.
+try {
+  const { createClient } = await import('redis');
+  const redis = createClient({ url: process.env.REDIS_URL || 'redis://localhost:6379', RESP: 2 });
+  await redis.connect();
+  const stale = await redis.keys('mesh:*');
+  for (const key of stale) await redis.del(key);
+  await redis.quit();
+} catch {
+  // Redis is optional; the test still runs on the SQLite fallback.
+}
+
 const app = await createApp();
 const server = app.listen(0, '127.0.0.1');
 await new Promise<void>((resolve, reject) => {
