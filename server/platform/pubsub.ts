@@ -3,10 +3,14 @@
 import { createClient } from 'redis';
 
 type EventListener = (event: string, data: unknown) => void;
+type RedisClientType = Awaited<ReturnType<typeof createClient>>;
 
 const CHANNEL = 'infraguard:events';
 let localSink: EventListener | null = null;
-let redisClient: any = null;
+// Subscriber (receives) and publisher (sends) must be separate connections:
+// a Redis client in SUBSCRIBE mode can only run SUBSCRIBE/UNSUBSCRIBE/QUIT.
+let subClient: RedisClientType | null = null;
+let pubClient: RedisClientType | null = null;
 let redisReady = false;
 let redisPromise: Promise<void> | null = null;
 
@@ -21,13 +25,13 @@ export function initPubSub(): Promise<void> {
 
   redisPromise = (async () => {
     try {
-      const client = createClient({ url });
-      client.on('error', (error) => {
-        console.warn('[pubsub] redis error:', error.message);
+      subClient = createClient({ url, RESP: 2 });
+      subClient.on('error', (error) => {
+        console.warn('[pubsub] redis subscriber error:', error.message);
         redisReady = false;
       });
-      await client.connect();
-      await client.subscribe(CHANNEL, (message) => {
+      await subClient.connect();
+      await subClient.subscribe(CHANNEL, (message) => {
         try {
           const parsed = JSON.parse(message) as { event?: string; data?: unknown };
           if (parsed.event) localSink?.(parsed.event, parsed.data);
@@ -35,12 +39,18 @@ export function initPubSub(): Promise<void> {
           // ignore malformed envelopes
         }
       });
-      redisClient = client;
+
+      // Separate client for publishing (cannot publish on a subscribed connection).
+      pubClient = createClient({ url, RESP: 2 });
+      pubClient.on('error', (error) => console.warn('[pubsub] redis publisher error:', error.message));
+      await pubClient.connect();
+
       redisReady = true;
       console.log('[pubsub] Redis channel active — multi-worker SSE sync enabled');
     } catch (error) {
       redisReady = false;
-      redisClient = null;
+      subClient = null;
+      pubClient = null;
       console.warn('[pubsub] Redis unavailable, falling back to in-process:', (error as Error).message);
     }
   })();
@@ -50,8 +60,8 @@ export function initPubSub(): Promise<void> {
 
 export function publishEvent(event: string, data: unknown): void {
   const payload = JSON.stringify({ event, data, timestamp: new Date().toISOString() });
-  if (redisClient && redisReady) {
-    void redisClient.publish(CHANNEL, payload);
+  if (pubClient && redisReady) {
+    void pubClient.publish(CHANNEL, payload);
     return;
   }
   localSink?.(event, data);

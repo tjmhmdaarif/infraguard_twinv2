@@ -1,14 +1,116 @@
 // Multi-node bridge mesh: 5-node topology, 2s beacons, 6s cutoff election,
 // HS256 device JWTs, epoch-guarded idempotent override ingest, priority flush.
+// Cross-worker state is shared via Redis (REDIS_URL) with SQLite persistence as the durable store.
+console.log('[mesh.ts] module evaluating');
 import { createHmac, timingSafeEqual, randomUUID } from 'crypto';
 import { db, insertTelemetryReading } from '../db.ts';
 import { SENSOR_REGISTRY } from '../config.ts';
 import { broadcastSse } from '../pipeline.ts';
+import { createClient } from 'redis';
 
 export const NODE_IDS = {
   master: 'NODE-Z5-BASE',
   candidates: ['NODE-Z4-PYLON', 'NODE-Z1-NORTH'],
 } as const;
+
+const REDIS_KEYS = {
+  meshState: 'mesh:state',
+  meshNodes: 'mesh:nodes',
+} as const;
+
+let redisMeshClient: Awaited<ReturnType<typeof createClient>> | null = null;
+let redisMeshReady = false;
+
+async function getRedisMeshClient(): Promise<Awaited<ReturnType<typeof createClient>> | null> {
+  if (redisMeshClient && redisMeshReady) return redisMeshClient;
+  const url = (process.env.REDIS_URL || '').trim();
+  if (!url) return null;
+  try {
+    const client = createClient({ url, RESP: 2 });
+    client.on('error', (err) => {
+      redisMeshReady = false;
+      console.warn('[mesh] redis error:', err.message);
+    });
+    await client.connect();
+    redisMeshClient = client as Awaited<ReturnType<typeof createClient>>;
+    redisMeshReady = true;
+    console.log('[mesh] Redis mesh state sync enabled');
+    return client;
+  } catch (err) {
+    console.warn('[mesh] Redis unavailable, using SQLite-only:', (err as Error).message);
+    return null;
+  }
+}
+
+/** Read mesh state synchronously from SQLite (for meshStatus endpoint). */
+export function getMeshStateSync(): MeshState {
+  const row = db.prepare('SELECT * FROM mesh_state WHERE id = 1').get() as Row | undefined;
+  if (!row) return { current_epoch: 1, active_substitute: null, master_id: 'NODE-Z5-BASE', received: 0, duplicates: 0, rejected: 0, flushed: 0 };
+  return {
+    current_epoch: row.current_epoch,
+    active_substitute: row.active_substitute,
+    master_id: row.master_id,
+    received: row.received,
+    duplicates: row.duplicates,
+    rejected: row.rejected,
+    flushed: row.flushed,
+  };
+}
+
+/** Read mesh state from Redis (fast path) or SQLite (fallback). */
+export async function getMeshStateAsync(): Promise<MeshState> {
+  const client = await getRedisMeshClient();
+  if (client) {
+    try {
+      const raw = await client.get(REDIS_KEYS.meshState);
+      if (raw) {
+        const parsed = JSON.parse(raw) as MeshState;
+        if (parsed && typeof parsed.current_epoch === 'number') return parsed;
+      }
+    } catch { /* fall through to SQLite */ }
+  }
+  return getMeshStateSync();
+}
+
+/** Write mesh state to both Redis (fast) and SQLite (durable). */
+export async function setMeshStateAsync(patch: Partial<MeshState>): Promise<MeshState> {
+  const current = await getMeshStateAsync();
+  const next = { ...current, ...patch };
+  const nowIso = new Date().toISOString();
+
+  // SQLite write (durable)
+  db.prepare(
+    'UPDATE mesh_state SET current_epoch = ?, active_substitute = ?, master_id = ?, received = ?, duplicates = ?, rejected = ?, flushed = ?, updated_at = ? WHERE id = 1'
+  ).run(
+    next.current_epoch,
+    next.active_substitute,
+    next.master_id,
+    next.received,
+    next.duplicates,
+    next.rejected,
+    next.flushed,
+    nowIso
+  );
+
+  // Redis write (fast cross-worker sync)
+  const client = await getRedisMeshClient();
+  if (client) {
+    try {
+      await client.set(REDIS_KEYS.meshState, JSON.stringify(next));
+    } catch { /* non-fatal */ }
+  }
+
+  return next;
+}
+
+export function initPubSub(): Promise<void> {
+  return Promise.resolve();
+}
+
+/** Initialize Redis mesh client at startup (fire-and-forget; falls back to SQLite). */
+export async function initMeshRedis(): Promise<void> {
+  await getRedisMeshClient();
+}
 
 export interface MeshNode {
   node_id: string;
@@ -248,8 +350,8 @@ export interface FailoverResult {
   reason?: string;
 }
 
-export function evaluateFailover(now = new Date()): FailoverResult {
-  const state = getStateRow();
+export async function evaluateFailover(now = new Date()): Promise<FailoverResult> {
+  const state = await getMeshStateAsync();
   if (state.active_substitute) {
     return { elected: false, epoch: state.current_epoch, reason: 'substitute_already_active' };
   }
@@ -283,16 +385,21 @@ export function evaluateFailover(now = new Date()): FailoverResult {
   db.transaction(() => {
     db.prepare("UPDATE mesh_nodes SET role = 'SUBSTITUTE_MASTER' WHERE node_id = ?").run(chosen.node.node_id);
     db.prepare('UPDATE mesh_nodes SET role = ? WHERE node_id = ?').run('SLAVE_SENSOR', master.node_id);
-    db.prepare('UPDATE mesh_state SET current_epoch = ?, active_substitute = ?, updated_at = ? WHERE id = 1').run(
-      epoch,
-      chosen.node.node_id,
-      nowIso
+    db.prepare(`INSERT INTO mesh_epochs (epoch_id, active_substitute, started_at, reason)
+      VALUES (?, ?, ?, 'master_beacon_loss_3_consecutive')`).run(
+      epoch, chosen.node.node_id, nowIso
     );
-    db.prepare(`
-      INSERT INTO mesh_epochs (epoch_id, active_substitute, started_at, reason)
-      VALUES (?, ?, ?, 'master_beacon_loss_3_consecutive')
-    `).run(epoch, chosen.node.node_id, nowIso);
   })();
+
+  // Update counters via async Redis-backed state
+  const updated = await setMeshStateAsync({
+    current_epoch: epoch,
+    active_substitute: chosen.node.node_id,
+    received: state.received,
+    duplicates: state.duplicates,
+    rejected: state.rejected,
+    flushed: state.flushed,
+  });
 
   broadcastSse('mesh.failover', {
     epoch,
@@ -306,15 +413,15 @@ export function evaluateFailover(now = new Date()): FailoverResult {
   return { elected: true, epoch, node_id: chosen.node.node_id, score: chosen.score };
 }
 
-export function simulateMasterCutoff(): FailoverResult {
+export function simulateMasterCutoff(): FailoverResult | Promise<FailoverResult> {
   db.prepare("UPDATE mesh_nodes SET last_beacon_at = ? WHERE node_id = 'NODE-Z5-BASE'").run(
     new Date(Date.now() - 12000).toISOString()
   );
   return evaluateFailover();
 }
 
-export function restoreMaster(): { ok: boolean; epoch: number; reason?: string } {
-  const state = getStateRow();
+export async function restoreMaster(): Promise<{ ok: boolean; epoch: number; reason?: string }> {
+  const state = await getMeshStateAsync();
   const epoch = state.current_epoch + 1;
   const nowIso = new Date().toISOString();
   db.transaction(() => {
@@ -322,15 +429,18 @@ export function restoreMaster(): { ok: boolean; epoch: number; reason?: string }
     if (state.active_substitute) {
       db.prepare("UPDATE mesh_nodes SET role = 'SLAVE_SENSOR' WHERE node_id = ?").run(state.active_substitute);
     }
-    db.prepare('UPDATE mesh_state SET current_epoch = ?, active_substitute = NULL, updated_at = ? WHERE id = 1').run(
-      epoch,
-      nowIso
-    );
-    db.prepare(`
-      INSERT INTO mesh_epochs (epoch_id, active_substitute, started_at, reason)
-      VALUES (?, NULL, ?, 'manual_restore_master')
-    `).run(epoch, nowIso);
+    db.prepare(`INSERT INTO mesh_epochs (epoch_id, active_substitute, started_at, reason)
+      VALUES (?, NULL, ?, 'manual_restore_master')`).run(epoch, nowIso);
   })();
+  await setMeshStateAsync({
+    current_epoch: epoch,
+    active_substitute: null,
+    master_id: 'NODE-Z5-BASE',
+    received: state.received,
+    duplicates: state.duplicates,
+    rejected: state.rejected,
+    flushed: state.flushed,
+  });
   broadcastSse('mesh.restore', { epoch, master_id: 'NODE-Z5-BASE', timestamp: nowIso });
   return { ok: true, epoch };
 }
@@ -544,7 +654,7 @@ export function handleOverride(
 }
 
 export function meshStatus(): Record<string, unknown> {
-  const state = getMeshState();
+  const state = getMeshStateSync();
   const nodes = listNodes().map((node) => {
     const age = beaconAgeMs(node.last_beacon_at);
     return {
@@ -578,5 +688,6 @@ export function meshStatus(): Record<string, unknown> {
       rejected: state.rejected,
       flushed: state.flushed,
     },
+    redis_mesh_sync: redisMeshReady ? 'redis' : 'sqlite-only',
   };
 }

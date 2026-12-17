@@ -27,10 +27,15 @@ function listTables(): string[] {
     .filter((name) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(name));
 }
 
+// Snapshot is a durability/restore mechanism, not a full archive: cap rows per table so the
+// JSON payload stays under Node's string limit (4.5M telemetry rows alone would blow past it).
+const SNAPSHOT_MAX_ROWS_PER_TABLE = 5000;
+
 function readSnapshot(): Record<string, unknown[]> {
   const snapshot: Record<string, unknown[]> = {};
   for (const table of listTables()) {
-    snapshot[table] = db.prepare(`SELECT * FROM "${table}"`).all() as unknown[];
+    const rows = db.prepare(`SELECT * FROM "${table}" LIMIT ${SNAPSHOT_MAX_ROWS_PER_TABLE}`).all() as unknown[];
+    if (rows.length > 0) snapshot[table] = rows;
   }
   return snapshot;
 }

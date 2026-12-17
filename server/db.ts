@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { Pool, type PoolClient } from 'pg';
 import type {
   AckChannel,
   AcknowledgmentRecord,
@@ -47,6 +48,183 @@ try {
   // fallback to default journal mode if filesystem disallows WAL
 }
 db.pragma('foreign_keys = ON');
+
+// ============================================================================
+
+// PostgreSQL (Neon) read/write store — optional, enabled when DATABASE_URL is set
+// Provides pooled Postgres access for telemetry_readings & alerts with SQLite fallback.
+export const DATABASE_URL = process.env.DATABASE_URL?.trim();
+let pgPool: Pool | null = null;
+
+export function getPgPool(): Pool | null {
+  if (pgPool) return pgPool;
+  if (!DATABASE_URL) return null;
+  try {
+    pgPool = new Pool({
+          connectionString: DATABASE_URL,
+          max: 5,
+          idleTimeoutMillis: 30_000,
+          connectionTimeoutMillis: 10_000,
+          // Neon pooler: allow more connections for dual-write + reads under load
+        });
+    pgPool.on('error', (err) => console.warn('[pg] idle client error', err.message));
+    return pgPool;
+  } catch (err) {
+    console.warn('[pg] failed to create pool:', (err as Error).message);
+    return null;
+  }
+}
+
+const PG_TELEMETRY_DDL = `
+  CREATE TABLE IF NOT EXISTS telemetry_readings (
+    id SERIAL PRIMARY KEY,
+    timestamp TEXT NOT NULL,
+    source_mode TEXT NOT NULL,
+    bridge_id TEXT NOT NULL,
+    zone_id TEXT NOT NULL,
+    sensor_id TEXT NOT NULL,
+    metric_name TEXT NOT NULL,
+    raw_value REAL NOT NULL,
+    calibrated_value REAL NOT NULL,
+    unit TEXT NOT NULL,
+    health_score REAL NOT NULL,
+    status TEXT NOT NULL,
+    is_simulated INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX IF NOT EXISTS idx_telemetry_bridge_sensor_ts_pg
+    ON telemetry_readings(bridge_id, source_mode, sensor_id, timestamp);
+  CREATE INDEX IF NOT EXISTS idx_telemetry_ts_pg
+    ON telemetry_readings(timestamp DESC, source_mode);
+`;
+
+const PG_ALERTS_DDL = `
+  CREATE TABLE IF NOT EXISTS alerts (
+    alert_id TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    source_mode TEXT NOT NULL,
+    bridge_id TEXT NOT NULL,
+    zone_id TEXT NOT NULL,
+    sensor_id TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    cause TEXT NOT NULL,
+    value_display TEXT NOT NULL,
+    threshold_display TEXT NOT NULL,
+    health_score REAL NOT NULL,
+    status TEXT NOT NULL,
+    dedupe_key TEXT NOT NULL,
+    occurrence_count INTEGER NOT NULL DEFAULT 1,
+    root_cause TEXT NOT NULL,
+    contributing_factors_json TEXT NOT NULL DEFAULT '[]',
+    recommended_actions_json TEXT NOT NULL DEFAULT '[]',
+    enrichment_source TEXT NOT NULL DEFAULT 'DETERMINISTIC',
+    escalation_due_at TEXT NOT NULL,
+    escalated_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_alerts_dedupe_pg ON alerts(dedupe_key, severity, status);
+  CREATE INDEX IF NOT EXISTS idx_alerts_status_pg ON alerts(status, created_at DESC);
+`;
+
+export async function initPgSchema(): Promise<void> {
+  const pool = getPgPool();
+  if (!pool) return;
+  try {
+    await pool.query(PG_TELEMETRY_DDL);
+    await pool.query(PG_ALERTS_DDL);
+    console.log('[pg] schema initialized (telemetry_readings, alerts)');
+  } catch (err) {
+    console.warn('[pg] schema init failed:', (err as Error).message);
+  }
+}
+
+export async function pgInsertTelemetryReading(r: {
+  timestamp: string; source_mode: string; bridge_id: string; zone_id: string;
+  sensor_id: string; metric_name: string; raw_value: number; calibrated_value: number;
+  unit: string; health_score: number; status: string; is_simulated?: number;
+}): Promise<void> {
+  const pool = getPgPool();
+  if (!pool) return;
+  await pool.query(
+    `INSERT INTO telemetry_readings
+       (timestamp, source_mode, bridge_id, zone_id, sensor_id, metric_name,
+        raw_value, calibrated_value, unit, health_score, status, is_simulated)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+    [r.timestamp, r.source_mode, r.bridge_id, r.zone_id, r.sensor_id, r.metric_name,
+     r.raw_value, r.calibrated_value, r.unit, r.health_score, r.status, r.is_simulated ?? 0]
+  );
+}
+
+export async function pgGetLatestReadingsBySensor(
+  sourceMode?: string, bridgeId?: string
+): Promise<Array<{ timestamp: string; source_mode: string; bridge_id: string;
+  zone_id: string; sensor_id: string; metric_name: string; raw_value: number;
+  calibrated_value: number; unit: string; health_score: number; status: string;
+  is_simulated: number }>> {
+  const pool = getPgPool();
+  if (!pool) return [];
+  const conditions: string[] = [];
+  const params: any[] = [];
+  if (sourceMode && sourceMode !== 'ALL') { conditions.push(`source_mode = $${params.length + 1}`); params.push(sourceMode); }
+  if (bridgeId) { conditions.push(`bridge_id = $${params.length + 1}`); params.push(bridgeId); }
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+  const res = await pool.query(
+    `SELECT DISTINCT ON (sensor_id) timestamp, source_mode, bridge_id, zone_id, sensor_id,
+            metric_name, raw_value, calibrated_value, unit, health_score, status, is_simulated
+     FROM telemetry_readings ${where}
+     ORDER BY sensor_id, id DESC`,
+    params
+  );
+  return res.rows;
+}
+
+export async function pgGetTelemetryHistory(
+  limit = 180, sourceMode?: string, sensorId?: string, bridgeId?: string
+): Promise<Array<{ timestamp: string; source_mode: string; bridge_id: string;
+  zone_id: string; sensor_id: string; metric_name: string; raw_value: number;
+  calibrated_value: number; unit: string; health_score: number; status: string;
+  is_simulated: number }>> {
+  const pool = getPgPool();
+  if (!pool) return [];
+  const conditions: string[] = [];
+  const params: any[] = [];
+  if (sourceMode && sourceMode !== 'ALL') { conditions.push(`source_mode = $${params.length + 1}`); params.push(sourceMode); }
+  if (sensorId) { conditions.push(`sensor_id = $${params.length + 1}`); params.push(sensorId); }
+  if (bridgeId) { conditions.push(`bridge_id = $${params.length + 1}`); params.push(bridgeId); }
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+  params.push(limit);
+  const res = await pool.query(
+    `SELECT timestamp, source_mode, bridge_id, zone_id, sensor_id, metric_name,
+            raw_value, calibrated_value, unit, health_score, status, is_simulated
+     FROM telemetry_readings ${where}
+     ORDER BY id DESC LIMIT $${params.length}`,
+    params
+  );
+  return res.rows;
+}
+
+export async function pgInsertAlert(a: {
+  alert_id: string; created_at: string; updated_at: string; source_mode: string;
+  bridge_id: string; zone_id: string; sensor_id: string; severity: string;
+  cause: string; value_display: string; threshold_display: string;
+  health_score: number; status: string; dedupe_key: string; occurrence_count: number;
+  root_cause: string; contributing_factors: string[]; recommended_actions: string[];
+  enrichment_source: string; escalation_due_at: string; escalated_at: string | null;
+}): Promise<void> {
+  const pool = getPgPool();
+  if (!pool) return;
+  await pool.query(
+    `INSERT INTO alerts
+       (alert_id, created_at, updated_at, source_mode, bridge_id, zone_id, sensor_id,
+        severity, cause, value_display, threshold_display, health_score, status,
+        dedupe_key, occurrence_count, root_cause, contributing_factors_json,
+        recommended_actions_json, enrichment_source, escalation_due_at, escalated_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
+    [a.alert_id, a.created_at, a.updated_at, a.source_mode, a.bridge_id, a.zone_id, a.sensor_id,
+     a.severity, a.cause, a.value_display, a.threshold_display, a.health_score, a.status,
+     a.dedupe_key, a.occurrence_count, a.root_cause, JSON.stringify(a.contributing_factors),
+     JSON.stringify(a.recommended_actions), a.enrichment_source, a.escalation_due_at, a.escalated_at]
+  );
+}
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS telemetry_readings (
@@ -1005,6 +1183,39 @@ export function insertTelemetryReading(reading: Omit<TelemetryReading, 'id'>): T
       reading.status
     );
 
+// Dual-write: also persist to Postgres (Neon) when configured — fire and forget,
+// never block the SQLite write path. Failures are logged (not swallowed) and retried once.
+void pgInsertTelemetryReading({
+  timestamp: reading.timestamp,
+  source_mode: reading.source_mode,
+  bridge_id: reading.bridge_id,
+  zone_id: reading.zone_id,
+  sensor_id: reading.sensor_id,
+  metric_name: reading.metric_name,
+  raw_value: reading.raw_value,
+  calibrated_value: reading.calibrated_value,
+  unit: reading.unit,
+  health_score: reading.health_score,
+  status: reading.status,
+  is_simulated: 0,
+}).catch((err) => {
+  console.warn('[pg] dual-write telemetry failed (retrying):', (err as Error).message);
+  void pgInsertTelemetryReading({
+    timestamp: reading.timestamp,
+    source_mode: reading.source_mode,
+    bridge_id: reading.bridge_id,
+    zone_id: reading.zone_id,
+    sensor_id: reading.sensor_id,
+    metric_name: reading.metric_name,
+    raw_value: reading.raw_value,
+    calibrated_value: reading.calibrated_value,
+    unit: reading.unit,
+    health_score: reading.health_score,
+    status: reading.status,
+    is_simulated: 0,
+  }).catch((err2) => console.warn('[pg] dual-write retry also failed:', (err2 as Error).message));
+});
+
   return { id: Number(info.lastInsertRowid), ...reading };
 }
 
@@ -1156,6 +1367,32 @@ export function insertAlert(alert: AlertRecord): AlertRecord {
     alert.escalation_due_at,
     alert.escalated_at
   );
+
+  // Dual-write: also persist alert to Postgres (Neon) when configured.
+    void pgInsertAlert({
+      alert_id: alert.alert_id,
+      created_at: alert.created_at,
+      updated_at: alert.updated_at,
+      source_mode: alert.source_mode,
+      bridge_id: alert.bridge_id,
+      zone_id: alert.zone_id,
+      sensor_id: alert.sensor_id,
+      severity: alert.severity,
+      cause: alert.cause,
+      value_display: alert.value_display,
+      threshold_display: alert.threshold_display,
+      health_score: alert.health_score,
+      status: alert.status,
+      dedupe_key: alert.dedupe_key,
+      occurrence_count: alert.occurrence_count,
+      root_cause: alert.root_cause,
+      contributing_factors: alert.contributing_factors,
+      recommended_actions: alert.recommended_actions,
+      enrichment_source: alert.enrichment_source,
+      escalation_due_at: alert.escalation_due_at,
+      escalated_at: alert.escalated_at,
+    }).catch((err) => console.warn('[pg] dual-write alert failed:', (err as Error).message));
+
   return alert;
 }
 

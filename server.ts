@@ -24,6 +24,7 @@ import {
   getRoutingSettings,
   getTelemetryHistory,
   getVehicleRoutingState,
+  initPgSchema,
   insertNotificationLog,
   listAcknowledgments,
   listAllVehicleRoutingStates,
@@ -109,6 +110,7 @@ import {
   flushOverrides,
   handleOverride,
   initMeshSchema,
+  initMeshRedis,
   meshStatus,
   recordBeacon,
   restoreMaster,
@@ -202,10 +204,12 @@ async function buildExpressApp(): Promise<express.Express> {
     console.log(`[durable-db] configured=${durableState.configured} restored=${durableState.restored} rows=${durableState.row_count}`);
   }
   ensurePlatformSchema();
-    initMeshSchema();
+  initMeshSchema();
+    await initMeshRedis();
     ensureAdmins();
-  initSsePubSub();
-  await initPubSub();
+    await initPgSchema();
+    initSsePubSub();
+    await initPubSub();
   app.use(attachUser);
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -453,8 +457,8 @@ async function buildExpressApp(): Promise<express.Express> {
 
       if (scenarioId === 'master-node-cutoff') {
         if (!getFlag('multi_node_failover')) return res.status(503).json({ error: 'multi_node_failover is disabled' });
-        const mesh = simulateMasterCutoff();
-        return res.json({ scenario_id: scenarioId, source_mode: sourceMode, mesh });
+        const mesh = await simulateMasterCutoff();
+                return res.json({ scenario_id: scenarioId, source_mode: sourceMode, mesh });
       }
 
       if (scenarioId === 'monsoon-runoff') {
@@ -1144,17 +1148,19 @@ async function buildExpressApp(): Promise<express.Express> {
         res.json(meshStatus());
       });
 
-      app.post('/api/admin/mesh/simulate-cutoff', requireAdmin, (req: Request, res: Response) => {
-        const result = simulateMasterCutoff();
-        addAuditLog(
-          req.igUser?.email || 'admin',
-          'mesh.simulate_cutoff',
-          'NODE-Z5-BASE',
-          result.elected ? 'OK' : 'NO_ELECTION',
-          result
-        );
-        res.json({ result, mesh: meshStatus() });
-      });
+      app.post('/api/admin/mesh/simulate-cutoff', requireAdmin, async (req: Request, res: Response) => {
+                    console.log('[mesh-route] starting simulateMasterCutoff');
+                    const result = await simulateMasterCutoff();
+                    console.log('[mesh-route] result:', JSON.stringify(result));
+                    addAuditLog(
+                      req.igUser?.email || 'admin',
+                      'mesh.simulate_cutoff',
+                      'NODE-Z5-BASE',
+                      result.elected ? 'OK' : 'NO_ELECTION',
+                      result
+                    );
+                    res.json({ result, mesh: meshStatus() });
+                  });
 
       app.post('/api/admin/mesh/flush', requireAdmin, (req: Request, res: Response) => {
         const flushed = flushOverrides();
@@ -1162,8 +1168,8 @@ async function buildExpressApp(): Promise<express.Express> {
         res.json({ flushed, remaining: flushed.remaining, mesh: meshStatus() });
       });
 
-      app.post('/api/admin/mesh/restore-master', requireAdmin, (req: Request, res: Response) => {
-        const result = restoreMaster();
+      app.post('/api/admin/mesh/restore-master', requireAdmin, async (req: Request, res: Response) => {
+              const result = await restoreMaster();
         addAuditLog(req.igUser?.email || 'admin', 'mesh.restore_master', 'NODE-Z5-BASE', 'OK', result);
         res.json({ result, mesh: meshStatus() });
       });
