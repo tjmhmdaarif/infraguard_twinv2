@@ -1161,6 +1161,27 @@ export function upsertGoogleUser(profile: GoogleProfile): GoogleUserRecord {
   return getRoutingSettings();
 }
 
+// Neon pooler connections can flap (idle drops / transient timeouts). Retry the
+// Postgres dual-write with exponential backoff so a transient failure never loses
+// a reading — the SQLite write is already durable and is the source of truth.
+async function withPgRetry<T>(label: string, fn: () => Promise<T>, attempts = 4): Promise<T | null> {
+  let lastErr: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      if (i < attempts - 1) {
+        const backoff = 100 * Math.pow(2, i); // 100, 200, 400ms
+        console.warn(`[pg] ${label} attempt ${i + 1}/${attempts} failed, retrying in ${backoff}ms:`, (err as Error).message);
+        await new Promise((r) => setTimeout(r, backoff));
+      }
+    }
+  }
+  console.warn(`[pg] ${label} FAILED after ${attempts} attempts:`, (lastErr as Error).message);
+  return null;
+}
+
 export function insertTelemetryReading(reading: Omit<TelemetryReading, 'id'>): TelemetryReading {
   const info = db
     .prepare(`
@@ -1183,38 +1204,25 @@ export function insertTelemetryReading(reading: Omit<TelemetryReading, 'id'>): T
       reading.status
     );
 
-// Dual-write: also persist to Postgres (Neon) when configured — fire and forget,
-// never block the SQLite write path. Failures are logged (not swallowed) and retried once.
-void pgInsertTelemetryReading({
-  timestamp: reading.timestamp,
-  source_mode: reading.source_mode,
-  bridge_id: reading.bridge_id,
-  zone_id: reading.zone_id,
-  sensor_id: reading.sensor_id,
-  metric_name: reading.metric_name,
-  raw_value: reading.raw_value,
-  calibrated_value: reading.calibrated_value,
-  unit: reading.unit,
-  health_score: reading.health_score,
-  status: reading.status,
-  is_simulated: 0,
-}).catch((err) => {
-  console.warn('[pg] dual-write telemetry failed (retrying):', (err as Error).message);
-  void pgInsertTelemetryReading({
-    timestamp: reading.timestamp,
-    source_mode: reading.source_mode,
-    bridge_id: reading.bridge_id,
-    zone_id: reading.zone_id,
-    sensor_id: reading.sensor_id,
-    metric_name: reading.metric_name,
-    raw_value: reading.raw_value,
-    calibrated_value: reading.calibrated_value,
-    unit: reading.unit,
-    health_score: reading.health_score,
-    status: reading.status,
-    is_simulated: 0,
-  }).catch((err2) => console.warn('[pg] dual-write retry also failed:', (err2 as Error).message));
-});
+// Dual-write: also persist to Postgres (Neon) when configured — fire and forget
+  // (never block the SQLite write path), with exponential-backoff retries so a
+  // transient Neon pooler timeout cannot lose a reading.
+  void withPgRetry('dual-write telemetry', () =>
+    pgInsertTelemetryReading({
+      timestamp: reading.timestamp,
+      source_mode: reading.source_mode,
+      bridge_id: reading.bridge_id,
+      zone_id: reading.zone_id,
+      sensor_id: reading.sensor_id,
+      metric_name: reading.metric_name,
+      raw_value: reading.raw_value,
+      calibrated_value: reading.calibrated_value,
+      unit: reading.unit,
+      health_score: reading.health_score,
+      status: reading.status,
+      is_simulated: 0,
+    })
+  );
 
   return { id: Number(info.lastInsertRowid), ...reading };
 }
@@ -1369,29 +1377,31 @@ export function insertAlert(alert: AlertRecord): AlertRecord {
   );
 
   // Dual-write: also persist alert to Postgres (Neon) when configured.
-    void pgInsertAlert({
-      alert_id: alert.alert_id,
-      created_at: alert.created_at,
-      updated_at: alert.updated_at,
-      source_mode: alert.source_mode,
-      bridge_id: alert.bridge_id,
-      zone_id: alert.zone_id,
-      sensor_id: alert.sensor_id,
-      severity: alert.severity,
-      cause: alert.cause,
-      value_display: alert.value_display,
-      threshold_display: alert.threshold_display,
-      health_score: alert.health_score,
-      status: alert.status,
-      dedupe_key: alert.dedupe_key,
-      occurrence_count: alert.occurrence_count,
-      root_cause: alert.root_cause,
-      contributing_factors: alert.contributing_factors,
-      recommended_actions: alert.recommended_actions,
-      enrichment_source: alert.enrichment_source,
-      escalation_due_at: alert.escalation_due_at,
-      escalated_at: alert.escalated_at,
-    }).catch((err) => console.warn('[pg] dual-write alert failed:', (err as Error).message));
+    void withPgRetry('dual-write alert', () =>
+      pgInsertAlert({
+        alert_id: alert.alert_id,
+        created_at: alert.created_at,
+        updated_at: alert.updated_at,
+        source_mode: alert.source_mode,
+        bridge_id: alert.bridge_id,
+        zone_id: alert.zone_id,
+        sensor_id: alert.sensor_id,
+        severity: alert.severity,
+        cause: alert.cause,
+        value_display: alert.value_display,
+        threshold_display: alert.threshold_display,
+        health_score: alert.health_score,
+        status: alert.status,
+        dedupe_key: alert.dedupe_key,
+        occurrence_count: alert.occurrence_count,
+        root_cause: alert.root_cause,
+        contributing_factors: alert.contributing_factors,
+        recommended_actions: alert.recommended_actions,
+        enrichment_source: alert.enrichment_source,
+        escalation_due_at: alert.escalation_due_at,
+        escalated_at: alert.escalated_at,
+      })
+    );
 
   return alert;
 }

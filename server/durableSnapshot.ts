@@ -111,37 +111,49 @@ export async function hydrateFromDurable(): Promise<{ configured: boolean; resto
 
 export async function persistDurableSnapshot(): Promise<void> {
   if (!pool) return;
-  try {
-    await ensureSnapshotTable();
-    const payload = readSnapshot();
-    const rowCount = localRowCount();
-    const payloadText = JSON.stringify(payload);
-    const snapshotHash = createHash('sha256').update(payloadText).digest('hex');
-    const persistedAt = new Date().toISOString();
-    await pool.query(
-      `INSERT INTO ${SNAPSHOT_TABLE} (snapshot_id, payload, row_count, updated_at)
-       VALUES (1, $1::jsonb, $2, NOW())
-       ON CONFLICT (snapshot_id) DO UPDATE SET payload = EXCLUDED.payload, row_count = EXCLUDED.row_count, updated_at = NOW()`,
-      [payloadText, rowCount],
-    );
-    await pool.query(
-      `INSERT INTO ${HISTORY_TABLE} (snapshot_hash, payload, row_count, created_at)
-       VALUES ($1, $2::jsonb, $3, $4)
-       ON CONFLICT DO NOTHING`,
-      [snapshotHash, payloadText, rowCount, persistedAt],
-    );
-    await pool.query(
-      `DELETE FROM ${HISTORY_TABLE}
-       WHERE history_id NOT IN (SELECT history_id FROM ${HISTORY_TABLE} ORDER BY created_at DESC LIMIT 10)`,
-    );
-    lastPersistedAt = persistedAt;
-    lastPersistedHash = snapshotHash;
-    lastPersistedRowCount = rowCount;
-    lastPersistError = null;
-  } catch (error) {
-    lastPersistError = error instanceof Error ? error.message : String(error);
-    console.error('[durable-db] persist failed:', lastPersistError);
+  // Retry with backoff: the Neon pooler can drop connections transiently, and a
+  // failed snapshot must not be silently lost (the local SQLite store remains durable).
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      await ensureSnapshotTable();
+      const payload = readSnapshot();
+      const rowCount = localRowCount();
+      const payloadText = JSON.stringify(payload);
+      const snapshotHash = createHash('sha256').update(payloadText).digest('hex');
+      const persistedAt = new Date().toISOString();
+      await pool.query(
+        `INSERT INTO ${SNAPSHOT_TABLE} (snapshot_id, payload, row_count, updated_at)
+         VALUES (1, $1::jsonb, $2, NOW())
+         ON CONFLICT (snapshot_id) DO UPDATE SET payload = EXCLUDED.payload, row_count = EXCLUDED.row_count, updated_at = NOW()`,
+        [payloadText, rowCount],
+      );
+      await pool.query(
+        `INSERT INTO ${HISTORY_TABLE} (snapshot_hash, payload, row_count, created_at)
+         VALUES ($1, $2::jsonb, $3, $4)
+         ON CONFLICT DO NOTHING`,
+        [snapshotHash, payloadText, rowCount, persistedAt],
+      );
+      await pool.query(
+        `DELETE FROM ${HISTORY_TABLE}
+         WHERE history_id NOT IN (SELECT history_id FROM ${HISTORY_TABLE} ORDER BY created_at DESC LIMIT 10)`,
+      );
+      lastPersistedAt = persistedAt;
+      lastPersistedHash = snapshotHash;
+      lastPersistedRowCount = rowCount;
+      lastPersistError = null;
+      return;
+    } catch (error) {
+      lastErr = error;
+      if (attempt < 3) {
+        const backoff = 100 * Math.pow(2, attempt);
+        console.warn(`[durable-db] persist attempt ${attempt + 1}/4 failed, retrying in ${backoff}ms:`, error instanceof Error ? error.message : error);
+        await new Promise((r) => setTimeout(r, backoff));
+      }
+    }
   }
+  lastPersistError = lastErr instanceof Error ? lastErr.message : String(lastErr);
+  console.error('[durable-db] persist failed after 4 attempts:', lastPersistError);
 }
 
 export async function getDurableDatabaseStatus(): Promise<Record<string, unknown>> {
