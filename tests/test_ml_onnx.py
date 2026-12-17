@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ML = ROOT if (ROOT / "ml_engine").exists() and (ROOT / "models" / "exported").exists() else ROOT.parent.parent / "infraguard_ml"
@@ -101,3 +102,35 @@ def test_training_data_isolation(tmp_path):
     assert set(clean["stream_source"]) == {"CALIBRATED_SYNTH"}
     assert (clean["is_simulated"] == 0).all()
     assert 999.0 not in set(clean["temp_c"])
+
+
+def test_sync_stream_inference_returns_onnx_prediction():
+    """A synthetic calibrated reading must yield an ONNX-backed fault prediction.
+
+    Covers P3-3: /api/ml/sync-stream must replace `deterministic_pipeline` with the
+    ONNX backend and return model predictions. The inference script is exercised
+    directly here; the HTTP path degrades gracefully when Python is unavailable.
+    """
+    script = ML / "ml_engine" / "run_sync_inference.py"
+    assert script.is_file(), f"missing {script}"
+    readings = [
+        {"sensor_id": "SEN-01", "calibrated_value": 45.0},
+        {"sensor_id": "SEN-08", "calibrated_value": 48.0},
+    ]
+    proc = subprocess.run(
+        [sys.executable, str(script)],
+        input=json.dumps({"readings": readings}),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert proc.returncode == 0, proc.stderr
+    out = json.loads(proc.stdout)
+    assert out["backend"] == "onnx"
+    assert out["prediction"] in {
+        "NORMAL", "SINGLE_SENSOR_FAULT", "THERMAL_EXPANSION_DRIFT",
+        "CABLE_OVERLOAD", "JOINT_LOCKUP", "MASTER_NODE_CUTOFF",
+    }
+    assert 0 <= out["class_id"] < 6
+    assert len(out["probabilities"]) == 6
+    assert abs(sum(out["probabilities"]) - 1.0) < 1e-6

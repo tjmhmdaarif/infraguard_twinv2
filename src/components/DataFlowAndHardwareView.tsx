@@ -57,6 +57,23 @@ export const DataFlowAndHardwareView: React.FC<DataFlowAndHardwareViewProps> = (
   const [loadingSyncFile, setLoadingSyncFile] = useState(false);
   const [organizingDb, setOrganizingDb] = useState(false);
 
+  // Multi-node mesh topology (master / substitute / epoch) for the hardware view.
+  const [mesh, setMesh] = useState<{
+    current_epoch: number;
+    active_substitute: string | null;
+    master_id: string;
+    nodes: Array<{
+      node_id: string; zone_id: string; role: string;
+      gateway_capable: boolean; sensors: string[]; cellular_up: boolean;
+      battery_pct: number; rssi: number; last_beacon_at: string | null;
+      beacon_age_seconds: number | null; epoch_id: number;
+    }>;
+    queue_depth: number; inbox_total: number;
+    counters: { received: number; duplicates: number; rejected: number; flushed: number };
+  } | null>(null);
+  const [meshError, setMeshError] = useState<string | null>(null);
+  const [meshLoading, setMeshLoading] = useState(false);
+
   const handleOpenSyncFile = async (relPath: string) => {
     setSelectedSyncFile(relPath);
     setLoadingSyncFile(true);
@@ -79,6 +96,44 @@ export const DataFlowAndHardwareView: React.FC<DataFlowAndHardwareViewProps> = (
     setBrokerUrl(settings.mqtt_broker_url || '');
     setMqttTopic(settings.mqtt_topic || 'infraguard/sensors');
   }, [settings.mqtt_broker_url, settings.mqtt_topic]);
+
+  const fetchMesh = async () => {
+    setMeshLoading(true);
+    try {
+      const res = await fetch('/api/mesh/status', { credentials: 'include' });
+      if (res.status === 401 || res.status === 403) {
+        setMeshError('sign in to view mesh topology'); setMesh(null); return;
+      }
+      if (!res.ok) throw new Error(`mesh status ${res.status}`);
+      const data = await res.json();
+      setMesh(data);
+      setMeshError(null);
+    } catch (e: any) {
+      setMeshError(e?.message || 'mesh unavailable');
+    } finally {
+      setMeshLoading(false);
+    }
+  };
+
+  const handleSimulateCutoff = async () => {
+    try {
+      const res = await fetch('/api/scenarios/trigger', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scenario_id: 'master-node-cutoff', source_mode: 'SIMULATION' }),
+      });
+      if (!res.ok) { setMeshError(`cutoff scenario failed (${res.status})`); return; }
+      await fetchMesh();
+    } catch (e: any) {
+      setMeshError(e?.message || 'cutoff simulation failed');
+    }
+  };
+
+  useEffect(() => {
+    fetchMesh();
+    const t = setInterval(fetchMesh, 5000);
+    return () => clearInterval(t);
+  }, []);
 
   const {
     serialConnected,
@@ -401,6 +456,141 @@ export const DataFlowAndHardwareView: React.FC<DataFlowAndHardwareViewProps> = (
         mqttTopic={mqttTopic}
         onOrganizeAndSync={onOrganizeAndSync}
       />
+
+      {meshError && !mesh && (
+        <div className="rounded-xl border border-rose-200 dark:border-rose-900/30 bg-rose-50 dark:bg-rose-900/10 p-4">
+          <p className="text-xs text-rose-700 dark:text-rose-300 font-mono">{meshError}</p>
+        </div>
+      )}
+
+      {mesh && (
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <FolderTree className="w-5 h-5 text-sky-600" />
+              <div>
+                <h3 className="text-base font-display font-semibold text-slate-900 dark:text-slate-100">
+                  Multi-Node Mesh Topology &amp; Failover
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  5-node bridge mesh · 2 s beacons · 6 s cutoff · epoch-guard elections
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={meshLoading}
+                onClick={handleSimulateCutoff}
+                className="px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-50"
+              >
+                {meshLoading ? '…' : 'Simulate Master Cutoff'}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 text-xs">
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-2">
+              <div className="text-[10px] text-slate-500 dark:text-slate-400">Current epoch</div>
+              <div className="font-mono font-semibold text-sm text-slate-900 dark:text-slate-100">
+                {mesh.current_epoch}
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-2">
+              <div className="text-[10px] text-slate-500 dark:text-slate-400">Master</div>
+              <div className="font-mono font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">
+                {mesh.master_id}
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-2">
+              <div className="text-[10px] text-slate-500 dark:text-slate-400">Active substitute</div>
+              <div className={`font-mono font-semibold text-sm truncate ${
+                mesh.active_substitute ? 'text-amber-800 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'
+              }`}>
+                {mesh.active_substitute || '—'}
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-2">
+              <div className="text-[10px] text-slate-500 dark:text-slate-400">Override queue</div>
+              <div className="font-mono font-semibold text-sm text-slate-900 dark:text-slate-100">
+                {mesh.queue_depth}
+              </div>
+            </div>
+          </div>
+
+          {mesh.active_substitute && (
+            <div className="rounded-lg border border-amber-200 dark:border-amber-900/30 bg-amber-50 dark:bg-amber-900/10 p-3 flex items-center gap-3">
+              <span className="text-amber-800 dark:text-amber-300 font-semibold text-xs">▲ SUBSTITUTE PROMOTED</span>
+              <span className="text-xs text-amber-700 dark:text-amber-400">
+                {mesh.active_substitute} elected as SUBSTITUTE_MASTER — priority queue rerouted, master demoted to SLAVE_SENSOR.
+              </span>
+            </div>
+          )}
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead className="bg-slate-50 dark:bg-slate-950/50 border-b border-slate-200 dark:border-slate-800">
+                <tr>
+                  <th className="py-2 px-3 font-medium text-slate-500 dark:text-slate-400">Node</th>
+                  <th className="py-2 px-3 font-medium text-slate-500 dark:text-slate-400">Zone</th>
+                  <th className="py-2 px-3 font-medium text-slate-500 dark:text-slate-400">Role</th>
+                  <th className="py-2 px-3 font-medium text-slate-500 dark:text-slate-400">Beacon age (s)</th>
+                  <th className="py-2 px-3 font-medium text-slate-500 dark:text-slate-400">Battery</th>
+                  <th className="py-2 px-3 font-medium text-slate-500 dark:text-slate-400">RSSI</th>
+                  <th className="py-2 px-3 font-medium text-right text-slate-500 dark:text-slate-400">Epoch</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {mesh.nodes.map((n) => {
+                  const promoted = n.role === 'SUBSTITUTE_MASTER';
+                  const master = n.role === 'MASTER_GATEWAY';
+                  const rowClass = promoted
+                    ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-900/30'
+                    : master
+                    ? 'bg-sky-50 dark:bg-sky-900/20 border-sky-200 dark:border-sky-900/30'
+                    : 'bg-transparent';
+                  return (
+                    <tr
+                      key={n.node_id}
+                      className={`${rowClass} border-b border-slate-100 dark:border-slate-800 last:border-0`}
+                    >
+                      <td className="py-2 px-3 font-mono font-semibold text-slate-900 dark:text-slate-100">
+                        {n.node_id}
+                      </td>
+                      <td className="py-2 px-3 text-slate-600 dark:text-slate-400 truncate">
+                        {n.zone_id}
+                      </td>
+                      <td className="py-2 px-3">
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold ${
+                          promoted
+                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300'
+                            : master
+                            ? 'bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-300'
+                            : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                        }`}>
+                          {n.role}
+                        </span>
+                      </td>
+                      <td className="py-2 px-3 font-mono text-slate-700 dark:text-slate-300">
+                        {n.beacon_age_seconds === null ? '—' : n.beacon_age_seconds}
+                      </td>
+                      <td className="py-2 px-3 text-slate-700 dark:text-slate-300">{n.battery_pct}%</td>
+                      <td className="py-2 px-3 font-mono text-slate-700 dark:text-slate-300">{n.rssi}</td>
+                      <td className="py-2 px-3 font-mono text-right text-slate-500 dark:text-slate-400">
+                        {n.epoch_id}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="text-[10px] text-slate-500 dark:text-slate-400">
+            Counters: received {mesh.counters.received} · duplicates {mesh.counters.duplicates} · rejected {mesh.counters.rejected} · flushed {mesh.counters.flushed} · inbox {mesh.inbox_total} (queue {mesh.queue_depth})
+          </div>
+        </div>
+      )}
 
       {/* ESP32 Web Serial Auto-Sync Adapter + Node-RED Endpoint */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

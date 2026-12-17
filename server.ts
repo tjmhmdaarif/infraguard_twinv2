@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import crypto from 'crypto';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { spawn } from 'child_process';
+import { spawn, spawnSync } from 'child_process';
 import { existsSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -378,12 +378,55 @@ async function buildExpressApp(): Promise<express.Express> {
         useAi: false,
         skipNotificationDispatch: true,
       });
+
+      // Best-effort live ONNX fault classification over the calibrated readings.
+      // Runs the exported fault_classifier.onnx via Python (onnxruntime). Degrades
+      // gracefully to deterministic_pipeline if Python/onnxruntime is unavailable.
+      const py = process.env.PYTHON_CMD || 'python3';
+      const script = path.join(process.cwd(), 'ml_engine', 'run_sync_inference.py');
+      const payload = JSON.stringify({
+        readings: result.readings.map((r: any) => ({
+          sensor_id: r.sensor_id,
+          calibrated_value: r.calibrated_value,
+        })),
+      });
+      let ml: {
+        backend?: string;
+        prediction?: string;
+        class_id?: number;
+        probabilities?: number[];
+        features_used?: number;
+        note?: string;
+      } | undefined;
+      try {
+        const out = spawnSync(py, [script], {
+          input: payload,
+          encoding: 'utf-8',
+          maxBuffer: 1024 * 1024,
+          timeout: 15000,
+        });
+        if (out.status === 0 && out.stdout) {
+          ml = JSON.parse(out.stdout);
+        }
+      } catch {
+        // best-effort only; fall through to deterministic_pipeline
+      }
+
       res.json({
         source_mode: 'CALIBRATED_SYNTH',
         is_simulated: false,
-        model_stream: 'calibrated_ingestion',
-        inference_backend: 'deterministic_pipeline',
+        model_stream: ml ? 'onnx_inference' : 'calibrated_ingestion',
+        inference_backend: ml ? 'onnx_fault_classifier' : 'deterministic_pipeline',
         sse_event: 'calibrated_stream_update',
+        ...(ml
+          ? {
+              ml_prediction: ml.prediction,
+              ml_class_id: ml.class_id,
+              ml_probabilities: ml.probabilities,
+              ml_features_used: ml.features_used,
+              ml_note: ml.note,
+            }
+          : {}),
         ...result,
       });
     } catch (err: any) {
