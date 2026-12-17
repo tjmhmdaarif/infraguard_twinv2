@@ -29,13 +29,15 @@ import pandas as pd
 import pyarrow.parquet as pq
 import torch
 import torch.nn as nn
-from sklearn.metrics import f1_score, precision_recall_fscore_support
+from sklearn.metrics import f1_score, fbeta_score, matthews_corrcoef, precision_recall_fscore_support
 from sklearn.preprocessing import StandardScaler
 
 import lightgbm as lgb
 import onnxruntime as ort
 from onnxmltools import convert_lightgbm
 from onnxmltools.convert.common.data_types import FloatTensorType, TensorType
+
+from nonlinear_features import vibration_complexity_features
 
 FEATURES = [
     "temp_c", "humidity_rh", "rain_moisture", "accel_x", "accel_y", "accel_z",
@@ -162,6 +164,15 @@ def window_features(frame: pd.DataFrame, starts: np.ndarray) -> np.ndarray:
             slope(temp_series),
             slope(exp_series),
         ])
+        # Nonlinear/complexity vibration features (Parkinson's-methodology transfer):
+        # SampEn, ApEn, DFA alpha, Hurst, permutation entropy, spectral entropy
+        # per accelerometer channel (18 total). These capture signal regularity /
+        # long-range structure that linear time+spectral features miss.
+        feats.extend(vibration_complexity_features(
+            seg[:, cols["accel_x"]].astype(np.float64),
+            seg[:, cols["accel_y"]].astype(np.float64),
+            seg[:, cols["accel_z"]].astype(np.float64),
+        ))
         rows.append(feats)
     return np.asarray(rows, dtype=np.float32)
 
@@ -335,7 +346,8 @@ def main():
     stride = args.stride
     stat_window = STAT_WINDOW
     starts = np.arange(0, n - stat_window + 1, stride)
-    # Cap work while still using a time-ordered split.
+    # Cap work with a strided (time-spread) subset so the 70/30 split stays
+    # representative and i.i.d.-like; the exact split is saved for consistent eval.
     if args.quick or len(starts) > args.windows:
         step = max(1, len(starts) // args.windows)
         starts = starts[::step][:args.windows]
@@ -366,6 +378,22 @@ def main():
     models_dir = Path(args.models)
     models_dir.mkdir(parents=True, exist_ok=True)
     torch.save(st_model.state_dict(), models_dir / "st_gae.pt")
+
+    # Persist the exact preprocessing + held-out split so evaluation reproduces
+    # training-consistent metrics (no train/serve scaler or split skew).
+    (models_dir / "classifier_scaler.json").write_text(json.dumps({
+        "mean": scaler.mean_.tolist(),
+        "scale": scaler.scale_.tolist(),
+        "n_features": int(x_train_raw.shape[1]),
+        "feature_set": {
+            "static_time_spectral": 68,
+            "nonlinear_complexity_vibration": 18,
+            "st_gae_residuals": 5,
+            "total_classifier_inputs": 91,
+        },
+    }))
+    (models_dir / "test_starts.json").write_text(json.dumps({"test_starts": [int(s) for s in test_starts]}))
+    print(f"saved {models_dir / 'classifier_scaler.json'} and {models_dir / 'test_starts.json'}")
 
     r_train = residuals(st_model, torch.tensor(node_tensor(frame, train_starts)), mean, std)
     r_test = residuals(st_model, torch.tensor(node_tensor(frame, test_starts)), mean, std)
@@ -459,6 +487,10 @@ def main():
         y_eval, pred_eval, labels=list(range(NUM_CLASSES)), zero_division=0
     )
     macro_f1 = float(f1_score(y_eval, pred_eval, average="macro", labels=list(range(NUM_CLASSES)), zero_division=0))
+    f2_per_class = fbeta_score(y_eval, pred_eval, beta=2, labels=list(range(NUM_CLASSES)), average=None, zero_division=0)
+    macro_f2 = float(fbeta_score(y_eval, pred_eval, beta=2, average="macro", labels=list(range(NUM_CLASSES)), zero_division=0))
+    mcc = float(matthews_corrcoef(y_eval, pred_eval))
+    critical_f2 = float(np.mean([f2_per_class[3], f2_per_class[4]])) if len(f2_per_class) >= 5 else 0.0
     recalls = {CLASS_NAMES[i]: float(recall[i]) for i in range(NUM_CLASSES)}
     critical_ok = bool(recalls[CLASS_NAMES[3]] == 1.0 and recalls[CLASS_NAMES[4]] == 1.0)
     gate_ok = bool(macro_f1 >= 0.94 and critical_ok)
@@ -514,10 +546,21 @@ def main():
             "classes": CLASS_NAMES,
             "onnx_class_order": onnx_class_order,
             "macro_f1": macro_f1,
+            "macro_f2": macro_f2,
+            "mcc": mcc,
+            "critical_f2_3_4": critical_f2,
+            "f2": {CLASS_NAMES[i]: float(f2_per_class[i]) for i in range(NUM_CLASSES)},
             "recall": recalls,
             "critical_classes_3_4_recall_100": critical_ok,
             "promotion_gate_pass": gate_ok,
             "onnx_latency": clf_latency,
+        },
+        "feature_set": {
+            "static_time_spectral": 68,
+            "nonlinear_complexity_vibration": 18,
+            "st_gae_residuals": 5,
+            "total_classifier_inputs": 91,
+            "nonlinear_note": "SampEn/ApEn/DFA/Hurst/permutation/spectral entropy per accelerometer channel (Parkinson's methodology transfer)",
         },
         "st_gae": {"model": "st_gae.onnx", "onnx_latency": st_latency},
         "forecaster": {"model": "ttm_forecaster.onnx", "context": 512, "horizon": 64, "onnx_latency": f_latency},

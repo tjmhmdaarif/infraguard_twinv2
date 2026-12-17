@@ -69,13 +69,17 @@ def main() -> None:
         vec[idx] = v
         used += 1
 
-    # 73 = 68 window-stat features + 5 ST-GAE residuals; positions 12-72 stay 0.
-    x = np.zeros(73, dtype=np.float32)
-    x[: len(FEATURES)] = vec
-
+    # Build the classifier input vector. Point readings only carry the raw sensor
+    # values (positions 0-11); the window-statistic and ST-GAE-residual positions
+    # are zero-filled because point readings do not carry the 60-sample window used
+    # in training. Input width is read from the model so it matches the current
+    # feature set (68 static + 18 nonlinear/complexity vibration + 5 ST-GAE residuals).
     root = os.path.dirname(os.path.abspath(__file__))
     model = os.path.join(root, "..", "models", "exported", "fault_classifier.onnx")
     sess = ort.InferenceSession(model, providers=["CPUExecutionProvider"])
+    n_features = sess.get_inputs()[0].shape[1]
+    x = np.zeros(int(n_features), dtype=np.float32)
+    x[: len(FEATURES)] = vec
     inp = sess.get_inputs()[0].name
     raw = np.asarray(sess.run(None, {inp: x.reshape(1, -1)})[-1], dtype=np.float64).reshape(-1)
     if raw.shape[0] == len(CLASS_NAMES):

@@ -2,9 +2,9 @@
   "dataset": {
     "path": "data\\processed\\infraguard_verified_synth.parquet",
     "rows": 500000,
-    "windows": 49995,
-    "train_windows": 34996,
-    "test_windows": 14999,
+    "windows": 20000,
+    "train_windows": 14000,
+    "test_windows": 6000,
     "source_mode": "CALIBRATED_SYNTH",
     "is_simulated": 0
   },
@@ -27,10 +27,21 @@
       "SINGLE_SENSOR_FAULT",
       "THERMAL_EXPANSION_DRIFT"
     ],
-    "macro_f1": 0.9739226848571727,
+    "macro_f1": 0.9817489196861219,
+    "macro_f2": 0.9760429952254949,
+    "mcc": 0.9677754484313937,
+    "critical_f2_3_4": 1.0,
+    "f2": {
+      "NORMAL": 0.9917969254618266,
+      "SINGLE_SENSOR_FAULT": 0.8644610458911419,
+      "THERMAL_EXPANSION_DRIFT": 1.0,
+      "CABLE_OVERLOAD": 1.0,
+      "JOINT_LOCKUP": 1.0,
+      "MASTER_NODE_CUTOFF": 1.0
+    },
     "recall": {
       "NORMAL": 1.0,
-      "SINGLE_SENSOR_FAULT": 0.7625994694960212,
+      "SINGLE_SENSOR_FAULT": 0.8361290322580646,
       "THERMAL_EXPANSION_DRIFT": 1.0,
       "CABLE_OVERLOAD": 1.0,
       "JOINT_LOCKUP": 1.0,
@@ -39,12 +50,12 @@
     "critical_classes_3_4_recall_100": true,
     "promotion_gate_pass": true,
     "onnx_latency": {
-      "p50_ms": 0.5837000207975507,
-      "p95_ms": 4.486384982010349,
+      "p50_ms": 0.5967000033706427,
+      "p95_ms": 4.635335050988939,
       "runs": 200
     },
     "precision": {
-      "NORMAL": 0.9573758780807239,
+      "NORMAL": 0.960287679799875,
       "SINGLE_SENSOR_FAULT": 1.0,
       "THERMAL_EXPANSION_DRIFT": 1.0,
       "CABLE_OVERLOAD": 1.0,
@@ -52,31 +63,38 @@
       "MASTER_NODE_CUTOFF": 1.0
     },
     "f1": {
-      "NORMAL": 0.9782238442822384,
-      "SINGLE_SENSOR_FAULT": 0.8653122648607976,
+      "NORMAL": 0.9797415855798373,
+      "SINGLE_SENSOR_FAULT": 0.9107519325368939,
       "THERMAL_EXPANSION_DRIFT": 1.0,
       "CABLE_OVERLOAD": 1.0,
       "JOINT_LOCKUP": 1.0,
       "MASTER_NODE_CUTOFF": 1.0
     },
     "support": {
-      "NORMAL": 8041,
-      "SINGLE_SENSOR_FAULT": 1508,
-      "THERMAL_EXPANSION_DRIFT": 1585,
-      "CABLE_OVERLOAD": 1870,
-      "JOINT_LOCKUP": 992,
-      "MASTER_NODE_CUTOFF": 491
+      "NORMAL": 3071,
+      "SINGLE_SENSOR_FAULT": 775,
+      "THERMAL_EXPANSION_DRIFT": 388,
+      "CABLE_OVERLOAD": 671,
+      "JOINT_LOCKUP": 678,
+      "MASTER_NODE_CUTOFF": 231
     },
-    "evaluated_windows": 14487,
-    "transition_windows": 512,
-    "all_test_macro_f1": 0.9682766251212063,
+    "evaluated_windows": 5814,
+    "transition_windows": 186,
+    "all_test_macro_f1": 0.9716500054512855,
     "split": "time-based 70/30; gate on pure single-label windows, transitions reported separately"
+  },
+  "feature_set": {
+    "static_time_spectral": 68,
+    "nonlinear_complexity_vibration": 18,
+    "st_gae_residuals": 5,
+    "total_classifier_inputs": 91,
+    "nonlinear_note": "SampEn/ApEn/DFA/Hurst/permutation/spectral entropy per accelerometer channel (Parkinson's methodology transfer)"
   },
   "st_gae": {
     "model": "st_gae.onnx",
     "onnx_latency": {
-      "p50_ms": 0.4558500077109784,
-      "p95_ms": 7.7470100019127095,
+      "p50_ms": 0.4498999915085733,
+      "p95_ms": 8.326795062748715,
       "runs": 200
     }
   },
@@ -85,8 +103,8 @@
     "context": 512,
     "horizon": 64,
     "onnx_latency": {
-      "p50_ms": 0.37975001032464206,
-      "p95_ms": 11.734624972450547,
+      "p50_ms": 0.367750006262213,
+      "p95_ms": 12.950625101802869,
       "runs": 100
     }
   },
@@ -104,5 +122,5 @@
     "Forecaster is a compact strided TCN, not a fine-tuned IBM Granite TTM",
     "Classifier is LightGBM exported to ONNX via onnxmltools"
   ],
-  "training_seconds": 330.82
+  "training_seconds": 383.46
 }

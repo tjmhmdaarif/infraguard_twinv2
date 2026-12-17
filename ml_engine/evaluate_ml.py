@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import onnxruntime as ort
-from sklearn.metrics import f1_score, precision_recall_fscore_support, classification_report
+from sklearn.metrics import f1_score, fbeta_score, matthews_corrcoef, precision_recall_fscore_support, classification_report
 from sklearn.preprocessing import StandardScaler
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -34,6 +34,21 @@ scaler = StandardScaler().fit(window_features(frame, train_starts[:5000]))
 print("building test features ...")
 x_test_raw = window_features(frame, test_starts)
 x_test = scaler.transform(x_test_raw).astype(np.float32)
+
+# If train_pipeline persisted the exact preprocessing + held-out split, use it so
+# evaluation is training-consistent (no scaler/split skew from window capping).
+_scaler_path = MODELS / "classifier_scaler.json"
+_split_path = MODELS / "test_starts.json"
+if _scaler_path.is_file() and _split_path.is_file():
+    _sc = json.loads(_scaler_path.read_text())
+    _mean = np.asarray(_sc["mean"], dtype=np.float32)
+    _scale = np.asarray(_sc["scale"], dtype=np.float32)
+    _scale = np.where(_scale == 0, 1.0, _scale)
+    test_starts = np.asarray(json.loads(_split_path.read_text())["test_starts"], dtype=int)
+    x_test_raw = window_features(frame, test_starts)
+    x_test = ((x_test_raw - _mean) / _scale).astype(np.float32)
+    y_test = labels[test_starts + STAT_WINDOW - 1]  # align labels to the saved split
+    print(f"using training-consistent scaler + {len(test_starts)}-window held-out split")
 
 norm = json.loads((MODELS / "st_gae_norm.json").read_text())
 mean = np.array(norm["mean"], dtype=np.float32).reshape(1, 1, 5, 8)
@@ -73,7 +88,7 @@ for i in miss[:12]:
 # 59/1 boundary sample cannot mask a real fault or inflate the gate.
 labels_series = frame["fault_label"].to_numpy()
 pure = np.array([len(np.unique(labels_series[s:s + STAT_WINDOW])) == 1 for s in test_starts])
-y_eval = window_labels[split:][pure]
+y_eval = y_test[pure]
 pred_eval = pred[pure]
 all_macro_f1 = float(f1_score(y_test, pred, average="macro", labels=list(range(6)), zero_division=0))
 
@@ -81,6 +96,13 @@ precision, recall, f1, support = precision_recall_fscore_support(
     y_eval, pred_eval, labels=list(range(6)), zero_division=0
 )
 macro_f1 = float(f1_score(y_eval, pred_eval, average="macro", labels=list(range(6)), zero_division=0))
+# F2 (recall-weighted: a missed fault is costlier than a false alarm) and MCC
+# (balanced correlation, robust to class imbalance) — the Parkinson's-metrics
+# transfer: report these alongside accuracy/F1 for fault detection.
+f2_per_class = fbeta_score(y_eval, pred_eval, beta=2, labels=list(range(6)), average=None, zero_division=0)
+macro_f2 = float(fbeta_score(y_eval, pred_eval, beta=2, average="macro", labels=list(range(6)), zero_division=0))
+mcc = float(matthews_corrcoef(y_eval, pred_eval))
+critical_f2 = float(np.mean([f2_per_class[3], f2_per_class[4]])) if len(f2_per_class) >= 5 else 0.0
 recalls = {CLASS_NAMES[i]: float(recall[i]) for i in range(6)}
 critical_ok = bool(recalls[CLASS_NAMES[3]] == 1.0 and recalls[CLASS_NAMES[4]] == 1.0)
 gate_ok = bool(macro_f1 >= 0.94 and critical_ok)
@@ -88,6 +110,10 @@ gate_ok = bool(macro_f1 >= 0.94 and critical_ok)
 metrics = json.loads((MODELS / "model_metrics.json").read_text())
 metrics["classifier"].update({
     "macro_f1": macro_f1,
+    "macro_f2": macro_f2,
+    "mcc": mcc,
+    "critical_f2_3_4": critical_f2,
+    "f2": {CLASS_NAMES[i]: float(f2_per_class[i]) for i in range(6)},
     "recall": recalls,
     "precision": {CLASS_NAMES[i]: float(precision[i]) for i in range(6)},
     "f1": {CLASS_NAMES[i]: float(f1[i]) for i in range(6)},
@@ -99,10 +125,17 @@ metrics["classifier"].update({
     "all_test_macro_f1": all_macro_f1,
     "split": "time-based 70/30; gate on pure single-label windows, transitions reported separately",
 })
+metrics["feature_set"] = {
+    "static_time_spectral": 68,
+    "nonlinear_complexity_vibration": 18,
+    "st_gae_residuals": 5,
+    "total_classifier_inputs": 91,
+    "nonlinear_note": "SampEn/ApEn/DFA/Hurst/permutation/spectral entropy per accelerometer channel (Parkinson's methodology transfer)",
+}
 (MODELS / "model_metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
 
 print(classification_report(y_eval, pred_eval, labels=list(range(6)), target_names=CLASS_NAMES, zero_division=0))
-print(f"macro F1 (pure)={macro_f1:.4f} all-test macro F1={all_macro_f1:.4f} critical_ok={critical_ok} gate={gate_ok} pure={len(y_eval)} transitions={(~pure).sum()}")
+print(f"macro F1 (pure)={macro_f1:.4f} macro F2={macro_f2:.4f} MCC={mcc:.4f} critical F2(3,4)={critical_f2:.4f} | all-test macro F1={all_macro_f1:.4f} critical_ok={critical_ok} gate={gate_ok} pure={len(y_eval)} transitions={(~pure).sum()}")
 print(f"updated {MODELS / 'model_metrics.json'}")
 if not gate_ok:
     raise SystemExit("PROMOTION GATE FAILED on the full test split")
