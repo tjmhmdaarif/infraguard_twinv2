@@ -116,9 +116,12 @@ import {
   restoreMaster,
   simulateMasterCutoff,
   verifyDeviceToken,
-} from './server/platform/mesh.ts';
+  } from './server/platform/mesh.ts';
+  import {
+    getTwinStatus, handleTwinControl, initTwinSchema, startTwin,
+  } from './server/twin/syntheticTwin.ts';
 
-function escapeHtml(value: string): string {
+  function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -204,13 +207,17 @@ async function buildExpressApp(): Promise<express.Express> {
     console.log(`[durable-db] configured=${durableState.configured} restored=${durableState.restored} rows=${durableState.row_count}`);
   }
   ensurePlatformSchema();
-  initMeshSchema();
-    await initMeshRedis();
+    initMeshSchema();
+    initTwinSchema();
+      await initMeshRedis();
     ensureAdmins();
     await initPgSchema();
     initSsePubSub();
-    await initPubSub();
-  app.use(attachUser);
+        await initPubSub();
+      if (getFlag('twin_simulated_network')) {
+        void startTwin().catch((e) => console.warn('[twin] failed to start:', (e as Error).message));
+      }
+      app.use(attachUser);
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use((_req: Request, res: Response, next: NextFunction) => {
@@ -1182,9 +1189,20 @@ async function buildExpressApp(): Promise<express.Express> {
         });
         if (!node) return res.status(404).json({ error: 'Unknown mesh node' });
         res.json({ ok: true, node });
-      });
+              });
 
-    app.get('/api/llm/status', requireAuth, async (_req: Request, res: Response) => {
+              // Simulated 5-node multi-node twin (live view public; controls admin-only, flag-gated)
+              app.get('/api/twin/status', (_req: Request, res: Response) => {
+                res.json(getTwinStatus());
+              });
+              app.post('/api/twin/control', requireAdmin, (req: Request, res: Response) => {
+                const body = req.body && typeof req.body === 'object' ? req.body : {};
+                void handleTwinControl(body as Record<string, unknown>)
+                  .then((result) => res.json(result))
+                  .catch((e) => res.status(500).json({ error: (e as Error).message }));
+              });
+
+            app.get('/api/llm/status', requireAuth, async (_req: Request, res: Response) => {
         res.json(await getLLMStatus());
       });
 

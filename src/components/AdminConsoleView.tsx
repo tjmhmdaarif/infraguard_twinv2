@@ -17,6 +17,7 @@ import {
   Trash2,
   ToggleLeft,
 } from 'lucide-react';
+import { TwinNetworkPanel } from './TwinNetworkPanel';
 
 export type AdminAccess = 'checking' | 'admin' | 'denied' | 'error';
 
@@ -1071,6 +1072,8 @@ export function AdminConsoleView({ adminState, onRetryAdminCheck, onNotify }: Ad
           </div>
         )}
       </SectionCard>
+
+      <TwinNetworkPanel onNotify={onNotify} />
 
       <SectionCard
         title="Audit Log"

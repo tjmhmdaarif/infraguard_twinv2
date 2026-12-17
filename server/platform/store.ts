@@ -6,6 +6,7 @@ export const DEFAULT_FLAGS: Record<string, boolean> = {
   multi_llm_router: true,
   multi_node_failover: true,
   elephant_goldfish_ml: true,
+  twin_simulated_network: true,
   real_data_aux_models: false,
 };
 

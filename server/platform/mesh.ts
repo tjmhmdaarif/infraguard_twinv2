@@ -32,10 +32,10 @@ async function getRedisMeshClient(): Promise<Awaited<ReturnType<typeof createCli
       console.warn('[mesh] redis error:', err.message);
     });
     await client.connect();
-    redisMeshClient = client as Awaited<ReturnType<typeof createClient>>;
+    redisMeshClient = client as unknown as Awaited<ReturnType<typeof createClient>>;
     redisMeshReady = true;
     console.log('[mesh] Redis mesh state sync enabled');
-    return client;
+    return client as unknown as Awaited<ReturnType<typeof createClient>>;
   } catch (err) {
     console.warn('[mesh] Redis unavailable, using SQLite-only:', (err as Error).message);
     return null;
