@@ -94,7 +94,7 @@ function confidence(probabilities?: number[]) {
 
 
 
-export function TwinNetworkPanel({ onNotify }: { onNotify: (message: string) => void }) {
+export function TwinNetworkPanel({ onNotify, admin = false }: { onNotify: (message: string) => void; admin?: boolean }) {
   const [status, setStatus] = useState<TwinStatus | null>(null);
   const [mesh, setMesh] = useState<MeshStatus | null>(null);
   const [prediction, setPrediction] = useState<MlPrediction | null>(null);
@@ -360,7 +360,8 @@ export function TwinNetworkPanel({ onNotify }: { onNotify: (message: string) => 
           </div>
         </div>
 
-        {/* Twin controls */}
+        {/* Twin controls (admin-only) */}
+        {admin && (
         <div className="flex flex-wrap items-end gap-2">
           <label className="block min-w-[180px] flex-1">
             <span className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-400">Scenario</span>
@@ -401,6 +402,7 @@ export function TwinNetworkPanel({ onNotify }: { onNotify: (message: string) => 
             {status?.enabled ? 'Disable twin' : 'Enable twin'}
           </button>
         </div>
+        )}
 
         {/* Event log */}
         <div>

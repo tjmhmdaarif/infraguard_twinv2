@@ -163,8 +163,10 @@ async function ensureMlService(): Promise<void> {
 }
 
 async function predictWindow(rows: number[][]): Promise<Record<string, unknown> | null> {
-  if (!mlReady && !(await mlHealthy())) {
-    if (!mlChild) await ensureMlService();
+  // Keep readiness flags in sync with a healthy external service (or spawned child).
+  if (!mlReady) {
+    if (process.env.TWIN_ML_URL && await mlHealthy()) { mlReady = true; mlSource = 'external'; }
+    else if (!mlChild) await ensureMlService();
   }
   if (!mlReady && !(await mlHealthy())) return heuristicPredict(rows);
   try {

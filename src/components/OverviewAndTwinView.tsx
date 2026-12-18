@@ -36,6 +36,7 @@ import { deriveBridgeMetrics, getSensorAlias } from '../lib/sensorMapping';
 import { usePreferencesStore } from '../store/preferencesStore';
 import { useScenarioStore } from '../store/scenarioStore';
 import { useTwinStore } from '../store/twinStore';
+import { TwinNetworkPanel } from './TwinNetworkPanel';
 import {
   AlertKpis,
   AlertRecord,
@@ -640,8 +641,13 @@ export const OverviewAndTwinView: React.FC<OverviewAndTwinViewProps> = ({
         </div>
       )}
 
-      {/* Overview 4 Live Time-Series Graphs with Sample Counters */}
-      {mode === 'overview' && (
+      {/* Simulated Twin Network (read-only on Overview; full controls in Admin console) */}
+            {mode === 'overview' && (
+              <TwinNetworkPanel onNotify={() => {}} admin={false} />
+            )}
+
+            {/* Overview 4 Live Time-Series Graphs with Sample Counters */}
+            {mode === 'overview' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {overviewCharts.map((ch) => (
             <div
