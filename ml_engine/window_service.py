@@ -19,7 +19,7 @@ import onnxruntime as ort
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from train_pipeline import FEATURES, window_features, node_tensor  # noqa: E402
+from window_core import FEATURES, window_features, node_tensor  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models", "exported"))
 CLASS_NAMES = ["NORMAL", "SINGLE_SENSOR_FAULT", "THERMAL_EXPANSION_DRIFT",

@@ -14,7 +14,7 @@
 // /api/twin/control returns 503 (current behavior restored).
 import { spawn, type ChildProcess } from 'child_process';
 import path from 'path';
-import { readFileSync } from 'fs';
+import { readFileSync, existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { broadcastSse } from '../pipeline.ts';
 import * as mesh from '../platform/mesh.ts';
@@ -132,13 +132,25 @@ async function mlHealthy(): Promise<boolean> {
   } catch { return false; }
 }
 
+// Prefer an ML venv created at build time (.venv with only light deps), then
+// TWIN_ML_PYTHON, then system python3. Keeps the window service able to import
+// numpy/onnxruntime/pandas without requiring the full training stack.
+function resolveMlPython(): string {
+  if (process.env.TWIN_ML_PYTHON) return process.env.TWIN_ML_PYTHON;
+  const candidates = process.platform === 'win32'
+    ? [path.join(ROOT, '.venv', 'Scripts', 'python.exe'), path.join(ROOT, '.venv', 'bin', 'python3')]
+    : [path.join(ROOT, '.venv', 'bin', 'python3'), path.join(ROOT, '.venv', 'bin', 'python')];
+  for (const c of candidates) { try { if (existsSync(c)) return c; } catch { /* ignore */ } }
+  return 'python3';
+}
+
 async function ensureMlService(): Promise<void> {
   if (mlReady && await mlHealthy()) { mlSource = process.env.TWIN_ML_URL ? 'external' : 'spawned'; return; }
   // external configured and healthy?
   if (process.env.TWIN_ML_URL && await mlHealthy()) { mlReady = true; mlSource = 'external'; return; }
   // spawn our own child
   if (!mlChild) {
-    const python = process.env.TWIN_ML_PYTHON || 'python3';
+    const python = resolveMlPython();
     try {
       mlChild = spawn(python, [WINDOW_SERVICE], {
         cwd: ROOT,
