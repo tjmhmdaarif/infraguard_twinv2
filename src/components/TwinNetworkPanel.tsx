@@ -111,14 +111,18 @@ export function TwinNetworkPanel({ onNotify, admin = false }: { onNotify: (messa
   }, []);
 
   const load = useCallback(async (signal: AbortSignal) => {
-    const [statusRes, meshRes] = await Promise.all([
-      fetch('/api/twin/status', { signal, cache: 'no-store' }),
-      fetch('/api/admin/mesh', { signal, cache: 'no-store' }),
-    ]);
-    if (!statusRes.ok) throw new Error(`twin status ${statusRes.status}`);
-    if (!meshRes.ok) throw new Error(`mesh ${meshRes.status}`);
-    setStatus((await statusRes.json()) as TwinStatus);
-    setMesh((await meshRes.json()) as MeshStatus);
+    // Status is required; mesh is optional (a mesh endpoint failure must not stall the status card).
+    try {
+      const statusRes = await fetch('/api/twin/status', { signal, cache: 'no-store' });
+      if (!statusRes.ok) throw new Error(`twin status ${statusRes.status}`);
+      setStatus((await statusRes.json()) as TwinStatus);
+    } catch (err) {
+      if ((err as { name?: string })?.name !== 'AbortError') setError(err instanceof Error ? err.message : String(err));
+    }
+    try {
+      const meshRes = await fetch('/api/admin/mesh', { signal, cache: 'no-store' });
+      if (meshRes.ok) setMesh((await meshRes.json()) as MeshStatus);
+    } catch { /* mesh optional */ }
     setError(null);
   }, []);
 
