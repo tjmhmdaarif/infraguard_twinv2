@@ -163,9 +163,10 @@ async function ensureMlService(): Promise<void> {
 }
 
 async function predictWindow(rows: number[][]): Promise<Record<string, unknown> | null> {
-  // Keep readiness flags in sync with a healthy external service (or spawned child).
+  // Keep readiness flags in sync with live ML state (external if healthy, else spawned child).
   if (!mlReady) {
     if (process.env.TWIN_ML_URL && await mlHealthy()) { mlReady = true; mlSource = 'external'; }
+    else if (mlChild) { mlReady = true; mlSource = 'spawned'; }
     else if (!mlChild) await ensureMlService();
   }
   if (!mlReady && !(await mlHealthy())) return heuristicPredict(rows);
@@ -317,7 +318,11 @@ async function seedWithClass(c: number): Promise<void> {
   windowClassIdx = scenarioClasses(scenario).indexOf(c);
   if (windowClassIdx < 0) windowClassIdx = 0;
   const pred = await predictWindow(ring);
-  if (pred) { lastMl = pred; seededMl = pred; broadcastSse('ml_bridge', { ...pred, tick: tickCount, scenario, seeded: true, is_simulated: true, ts: new Date().toISOString() }); }
+        if (pred) { lastMl = pred; seededMl = pred; broadcastSse('ml_bridge', { ...pred, tick: tickCount, scenario, seeded: true, is_simulated: true, ts: new Date().toISOString() }); }
+        if (pred && !(pred as { fallback?: boolean }).fallback) {
+          mlReady = true;
+          mlSource = (process.env.TWIN_ML_URL && await mlHealthy()) ? 'external' : (mlChild ? 'spawned' : mlSource);
+        }
 }
 
 // ---- lifecycle ----
