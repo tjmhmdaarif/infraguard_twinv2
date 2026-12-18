@@ -188,7 +188,7 @@ async function predictWindow(rows: number[][]): Promise<Record<string, unknown> 
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ window: [rows] }),
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(Number(process.env.TWIN_ML_PREDICT_TIMEOUT || 15000)),
     });
     if (!r.ok) throw new Error(`predict ${r.status}`);
     const data = (await r.json()) as { results?: Record<string, unknown>[] };
