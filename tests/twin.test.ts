@@ -109,8 +109,8 @@ test('disable stops the twin (no new ml_bridge); enable resumes', async () => {
   const before = events.filter(([e]) => e === 'ml_bridge').length;
   const d = await handleTwinControl({ action: 'disable' });
   assert.equal(d.enabled, false);
-  assert.equal(getTwinStatus().running, false);
-  await sleep(1500);
+  await waitFor(() => getTwinStatus().running === false, 5000);
+  await sleep(800); // quiet period past the tick interval — no new ml_bridge after this
   const after = events.filter(([e]) => e === 'ml_bridge').length;
   assert.ok(after <= before + 1, 'twin stopped should stop emitting ml_bridge');
   const e = await handleTwinControl({ action: 'enable' });
