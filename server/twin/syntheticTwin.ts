@@ -197,6 +197,10 @@ async function predictWindow(rows: number[][]): Promise<Record<string, unknown> 
     const latency = Date.now() - t0;
     mlLatenciesMs.push(latency);
     if (mlLatenciesMs.length > 60) mlLatenciesMs.shift();
+    if (pred) {
+      mlReady = true;
+      mlSource = (process.env.TWIN_ML_URL && await mlHealthy()) ? 'external' : (mlChild ? 'spawned' : mlSource);
+    }
     return {
       prediction: pred.prediction,
       class_id: pred.class_id,
