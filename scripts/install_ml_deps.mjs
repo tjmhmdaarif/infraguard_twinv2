@@ -43,15 +43,17 @@ if (!existsSync(venvPython)) {
 }
 if (existsSync(venvPython)) {
   log('installing light ML deps into venv (numpy, onnxruntime, pandas) ...');
-  const r = run(venvPip, ['install', '--no-input', '--quiet', '--disable-pip-version-check', ...LIGHT_DEPS]);
+  const r = run(venvPip, ['install', '--no-input', '--quiet', '--disable-pip-version-check', '--only-binary=:all:', ...LIGHT_DEPS]);
   if (r.ok) { venvOk = true; log('OK: .venv ready with ' + LIGHT_DEPS.join(', ')); }
   else { log('WARNING: venv pip install failed:', r.out.trim().slice(0, 300)); rmSync(VENV, { recursive: true, force: true }); log('removed broken .venv (will use system interpreter)'); }
 }
 
-// Also install into the system interpreter so the default `python3` works too.
-const sys = run(py, ['-m', 'pip', 'install', '--no-input', '--quiet', '--disable-pip-version-check', ...LIGHT_DEPS]);
-if (sys.ok) log('OK: system interpreter has light ML deps');
-else log(venvOk ? 'note: system interpreter install skipped/unavailable (venv used)' : 'note: system interpreter install skipped/unavailable');
+// Fallback: only install into the system interpreter if the venv failed.
+if (!venvOk) {
+  const sys = run(py, ['-m', 'pip', 'install', '--no-input', '--quiet', '--disable-pip-version-check', '--only-binary=:all:', ...LIGHT_DEPS]);
+  if (sys.ok) log('OK: system interpreter has light ML deps');
+  else log('note: system interpreter install skipped/unavailable');
+}
 
 // Prefer a functional venv; else system python.
 const useVenv = venvOk && existsSync(venvPython);
