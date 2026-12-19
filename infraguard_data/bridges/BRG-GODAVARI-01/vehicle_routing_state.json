@@ -1,0 +1,22 @@
+{
+  "bridge_id": "BRG-GODAVARI-01",
+  "mode": "ALL_ALLOWED",
+  "reason": "Nominal Structural & Environmental Telemetry",
+  "trigger_source": "AUTO_ALARM",
+  "maintenance_mode": false,
+  "speed_limit_kmh": 60,
+  "allowed_classes": [
+    "CAR",
+    "LIGHT_TRUCK",
+    "BUS",
+    "HEAVY_TRUCK",
+    "EMERGENCY"
+  ],
+  "blocked_classes": [],
+  "gantry_headline": "ALL LANES OPEN · NORMAL TRAFFIC FLOW",
+  "gantry_subline": "SENSORS NOMINAL · REAL-TIME SYNC ACTIVE",
+  "severity": "INFO",
+  "linked_alert_id": null,
+  "scenario_id": "normal-operation",
+  "updated_at": "2026-12-18T14:23:38.639Z"
+}

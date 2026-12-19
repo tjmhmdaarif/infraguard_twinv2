@@ -1,0 +1,22 @@
+{
+  "name": "InfraGuard calibrated synthetic telemetry",
+  "path": "data/processed/infraguard_verified_synth.parquet",
+  "rows": 500000,
+  "windows": 20000,
+  "train_windows": 14000,
+  "test_windows": 6000,
+  "stride": 10,
+  "stat_window": 60,
+  "source_mode": "CALIBRATED_SYNTH",
+  "is_simulated": 0,
+  "size_bytes": 23779928,
+  "sha256": "71601aa5f7abc9b95c982533728f4d3e0ee995db9eeef1eb47f4fbe1018dd394",
+  "classes": [
+    "NORMAL",
+    "SINGLE_SENSOR_FAULT",
+    "THERMAL_EXPANSION_DRIFT",
+    "CABLE_OVERLOAD",
+    "JOINT_LOCKUP",
+    "MASTER_NODE_CUTOFF"
+  ]
+}

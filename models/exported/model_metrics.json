@@ -1,0 +1,126 @@
+{
+  "dataset": {
+    "path": "data\\processed\\infraguard_verified_synth.parquet",
+    "rows": 500000,
+    "windows": 20000,
+    "train_windows": 14000,
+    "test_windows": 6000,
+    "source_mode": "CALIBRATED_SYNTH",
+    "is_simulated": 0
+  },
+  "classifier": {
+    "model": "fault_classifier.onnx",
+    "backend": "LightGBM",
+    "classes": [
+      "NORMAL",
+      "SINGLE_SENSOR_FAULT",
+      "THERMAL_EXPANSION_DRIFT",
+      "CABLE_OVERLOAD",
+      "JOINT_LOCKUP",
+      "MASTER_NODE_CUTOFF"
+    ],
+    "onnx_class_order": [
+      "CABLE_OVERLOAD",
+      "JOINT_LOCKUP",
+      "MASTER_NODE_CUTOFF",
+      "NORMAL",
+      "SINGLE_SENSOR_FAULT",
+      "THERMAL_EXPANSION_DRIFT"
+    ],
+    "macro_f1": 0.9817489196861219,
+    "macro_f2": 0.9760429952254949,
+    "mcc": 0.9677754484313937,
+    "critical_f2_3_4": 1.0,
+    "f2": {
+      "NORMAL": 0.9917969254618266,
+      "SINGLE_SENSOR_FAULT": 0.8644610458911419,
+      "THERMAL_EXPANSION_DRIFT": 1.0,
+      "CABLE_OVERLOAD": 1.0,
+      "JOINT_LOCKUP": 1.0,
+      "MASTER_NODE_CUTOFF": 1.0
+    },
+    "recall": {
+      "NORMAL": 1.0,
+      "SINGLE_SENSOR_FAULT": 0.8361290322580646,
+      "THERMAL_EXPANSION_DRIFT": 1.0,
+      "CABLE_OVERLOAD": 1.0,
+      "JOINT_LOCKUP": 1.0,
+      "MASTER_NODE_CUTOFF": 1.0
+    },
+    "critical_classes_3_4_recall_100": true,
+    "promotion_gate_pass": true,
+    "onnx_latency": {
+      "p50_ms": 0.5967000033706427,
+      "p95_ms": 4.635335050988939,
+      "runs": 200
+    },
+    "precision": {
+      "NORMAL": 0.960287679799875,
+      "SINGLE_SENSOR_FAULT": 1.0,
+      "THERMAL_EXPANSION_DRIFT": 1.0,
+      "CABLE_OVERLOAD": 1.0,
+      "JOINT_LOCKUP": 1.0,
+      "MASTER_NODE_CUTOFF": 1.0
+    },
+    "f1": {
+      "NORMAL": 0.9797415855798373,
+      "SINGLE_SENSOR_FAULT": 0.9107519325368939,
+      "THERMAL_EXPANSION_DRIFT": 1.0,
+      "CABLE_OVERLOAD": 1.0,
+      "JOINT_LOCKUP": 1.0,
+      "MASTER_NODE_CUTOFF": 1.0
+    },
+    "support": {
+      "NORMAL": 3071,
+      "SINGLE_SENSOR_FAULT": 775,
+      "THERMAL_EXPANSION_DRIFT": 388,
+      "CABLE_OVERLOAD": 671,
+      "JOINT_LOCKUP": 678,
+      "MASTER_NODE_CUTOFF": 231
+    },
+    "evaluated_windows": 5814,
+    "transition_windows": 186,
+    "all_test_macro_f1": 0.9716500054512855,
+    "split": "time-based 70/30; gate on pure single-label windows, transitions reported separately"
+  },
+  "feature_set": {
+    "static_time_spectral": 68,
+    "nonlinear_complexity_vibration": 18,
+    "st_gae_residuals": 5,
+    "total_classifier_inputs": 91,
+    "nonlinear_note": "SampEn/ApEn/DFA/Hurst/permutation/spectral entropy per accelerometer channel (Parkinson's methodology transfer)"
+  },
+  "st_gae": {
+    "model": "st_gae.onnx",
+    "onnx_latency": {
+      "p50_ms": 0.4498999915085733,
+      "p95_ms": 8.326795062748715,
+      "runs": 200
+    }
+  },
+  "forecaster": {
+    "model": "ttm_forecaster.onnx",
+    "context": 512,
+    "horizon": 64,
+    "onnx_latency": {
+      "p50_ms": 0.367750006262213,
+      "p95_ms": 12.950625101802869,
+      "runs": 100
+    }
+  },
+  "goldfish": {
+    "weights": {
+      "zscore": 0.3,
+      "ewma": 0.2,
+      "rate": 0.15,
+      "iforest": 0.35
+    },
+    "target_latency_ms": 1.0
+  },
+  "substitutions": [
+    "ST-GAE uses a GATv2-style attention layer plus a temporal 1D conv (not a full GATv2+TC stack)",
+    "Forecaster is a compact strided TCN, not a fine-tuned IBM Granite TTM",
+    "Classifier is LightGBM exported to ONNX via onnxmltools"
+  ],
+  "training_seconds": 383.46
+}

@@ -1,0 +1,22 @@
+{
+  "synced_at": "2026-12-18T14:26:36.054Z",
+  "count": 1,
+  "acknowledgments": [
+    {
+      "ack_id": "ACK-ALT-1001",
+      "alert_id": "ALT-1001",
+      "acknowledged_by": "A. Subramanian",
+      "action_taken": "Field Inspection Dispatched",
+      "notes": "Overweight 6-axle convoy recorded; approach slab joint verified.",
+      "channel": "UI",
+      "acknowledged_at": "2026-12-07T16:02:23.963Z",
+      "response_seconds": 184,
+      "bridge_id": "BRG-GODAVARI-01",
+      "cause": "Vertical Deck Impact Spike (AZ)",
+      "severity": "CRITICAL",
+      "zone_id": "Z3-MIDSPAN",
+      "sensor_id": "SEN-06",
+      "source_mode": "DEMO"
+    }
+  ]
+}

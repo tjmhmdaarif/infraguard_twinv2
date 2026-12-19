@@ -1,0 +1,96 @@
+{
+  "source": "data/processed/infraguard_verified_synth.parquet",
+  "source_rows": 500000,
+  "stream_source": "CALIBRATED_SYNTH",
+  "is_simulated": 0,
+  "sensor_channels": 9,
+  "telemetry_rows_total": 4500000,
+  "fault_label_distribution": {
+    "0": 309635,
+    "1": 46819,
+    "2": 41626,
+    "3": 58591,
+    "4": 27177,
+    "5": 16152
+  },
+  "fault_label_class_names": {
+    "0": "NORMAL",
+    "1": "SINGLE_SENSOR_FAULT",
+    "2": "THERMAL_EXPANSION_DRIFT",
+    "3": "CABLE_OVERLOAD",
+    "4": "JOINT_LOCKUP",
+    "5": "MASTER_NODE_CUTOFF"
+  },
+  "bridge_id": [
+    "BRG-GODAVARI-01"
+  ],
+  "timestamp_ms_min": 0,
+  "timestamp_ms_max": 29999940000,
+  "ml": {
+    "classifier_macro_f1": 0.9739,
+    "classifier_recall_classes_3_4": 1.0,
+    "classifier_p50_ms": 0.63,
+    "classifier_p95_ms": 3.54,
+    "st_gae_p50_ms": 0.46,
+    "st_gae_p95_ms": 7.1,
+    "forecaster_p50_ms": 0.37,
+    "forecaster_p95_ms": 10.34
+  },
+  "sensor_value_ranges": {
+    "temp_c": {
+      "min": 3.817913770675659,
+      "max": 51.826168060302734,
+      "mean": 24.599323272705078
+    },
+    "humidity_rh": {
+      "min": 61.52385330200195,
+      "max": 85.69207763671875,
+      "mean": 75.9591064453125
+    },
+    "rain_moisture": {
+      "min": -2.322744131088257,
+      "max": 100.0,
+      "mean": 1.577500820159912
+    },
+    "accel_x": {
+      "min": -0.6030542850494385,
+      "max": 1.0411385297775269,
+      "mean": 0.08290988206863403
+    },
+    "accel_y": {
+      "min": -0.5223738551139832,
+      "max": 15.51164722442627,
+      "mean": 0.17723329365253448
+    },
+    "accel_z": {
+      "min": -0.35255125164985657,
+      "max": 15.34568977355957,
+      "mean": 0.13326391577720642
+    },
+    "cable_tension_kn": {
+      "min": 2970.62158203125,
+      "max": 5855.5244140625,
+      "mean": 3731.187744140625
+    },
+    "expansion_mm": {
+      "min": 12.837223052978516,
+      "max": 70.29268646240234,
+      "mean": 32.40373611450195
+    },
+    "pier_tilt_arcsec": {
+      "min": -2.4866750240325928,
+      "max": 4.2152323722839355,
+      "mean": 0.785065233707428
+    },
+    "traffic_load": {
+      "min": 0.01286330446600914,
+      "max": 1.3280246257781982,
+      "mean": 0.5659322142601013
+    },
+    "rain_rate_mm_hr": {
+      "min": 0.0,
+      "max": 6.981700420379639,
+      "mean": 0.019753066822886467
+    }
+  }
+}

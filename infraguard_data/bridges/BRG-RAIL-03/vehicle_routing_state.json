@@ -1,0 +1,22 @@
+{
+  "bridge_id": "BRG-RAIL-03",
+  "mode": "ALL_ALLOWED",
+  "reason": "Nominal Structural & Weather Conditions",
+  "trigger_source": "AUTO_ALARM",
+  "maintenance_mode": false,
+  "speed_limit_kmh": 60,
+  "allowed_classes": [
+    "CAR",
+    "LIGHT_TRUCK",
+    "BUS",
+    "HEAVY_TRUCK",
+    "EMERGENCY"
+  ],
+  "blocked_classes": [],
+  "gantry_headline": "ALL LANES OPEN · NORMAL TRAFFIC FLOW",
+  "gantry_subline": "SENSORS NOMINAL · REAL-TIME SYNC ACTIVE",
+  "severity": "INFO",
+  "linked_alert_id": null,
+  "scenario_id": null,
+  "updated_at": "2026-12-08T05:42:10.218Z"
+}

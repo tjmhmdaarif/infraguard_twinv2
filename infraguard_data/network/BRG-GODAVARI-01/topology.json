@@ -1,0 +1,229 @@
+{
+  "synced_at": "2026-12-18T17:05:06.048Z",
+  "bridge_id": "BRG-GODAVARI-01",
+  "band_plan": {
+    "region": "IN865",
+    "bandwidth_khz": 125,
+    "coding_rate": "4/5",
+    "device_class": "Class A / C",
+    "base_frequency_mhz": 865.0625
+  },
+  "state": {
+    "bridge_id": "BRG-GODAVARI-01",
+    "mode": "NORMAL",
+    "base_station_online": true,
+    "fault_cause": "NONE",
+    "fault_detail": "Nominal — all bridge slave nodes reporting to Land Base Station.",
+    "weather_auto_failover": true,
+    "election_mode": "AUTO",
+    "active_master_id": "GW-BASE-01",
+    "sub_master_id": null,
+    "manual_sub_master_id": null,
+    "buffered_count": 0,
+    "last_flush_count": 3,
+    "last_flush_at": "2026-12-18T17:05:06.043Z",
+    "total_delivered": 6,
+    "total_flushed": 6,
+    "total_verified": 12,
+    "updated_at": "2026-12-18T17:05:06.043Z"
+  },
+  "nodes": [
+    {
+      "node_id": "GW-BASE-01",
+      "bridge_id": "BRG-GODAVARI-01",
+      "label": "Land Base Station",
+      "short_label": "BASE-01",
+      "zone_id": "OFF-BRIDGE-EAST",
+      "is_base_station": true,
+      "sensor_ids": [],
+      "position_3d": [
+        21.5,
+        0,
+        -8.5
+      ],
+      "role": "MASTER",
+      "online": true,
+      "battery_pct": 100,
+      "rssi_dbm": -62,
+      "snr_db": 11.5,
+      "spreading_factor": 7,
+      "frequency_mhz": 865.0625,
+      "election_score": 100,
+      "last_seq": 0,
+      "packets_sent": 0,
+      "packets_buffered": 0,
+      "updated_at": "2026-12-18T17:05:06.043Z"
+    },
+    {
+      "node_id": "NODE-Z1",
+      "bridge_id": "BRG-GODAVARI-01",
+      "label": "North Deck Relay",
+      "short_label": "N1 · Deck",
+      "zone_id": "Z1-DECK-NORTH",
+      "is_base_station": false,
+      "sensor_ids": [
+        "SEN-01",
+        "SEN-02"
+      ],
+      "position_3d": [
+        -11.5,
+        2.35,
+        -3.15
+      ],
+      "role": "SLAVE",
+      "online": true,
+      "battery_pct": 92.97,
+      "rssi_dbm": -88,
+      "snr_db": 7.2,
+      "spreading_factor": 9,
+      "frequency_mhz": 865.0625,
+      "election_score": 75.4,
+      "last_seq": 3,
+      "packets_sent": 3,
+      "packets_buffered": 0,
+      "updated_at": "2026-12-18T17:05:06.043Z"
+    },
+    {
+      "node_id": "NODE-Z2",
+      "bridge_id": "BRG-GODAVARI-01",
+      "label": "Drainage Relay",
+      "short_label": "N2 · Drain",
+      "zone_id": "Z2-DRAINAGE",
+      "is_base_station": false,
+      "sensor_ids": [
+        "SEN-03"
+      ],
+      "position_3d": [
+        -5.5,
+        2.25,
+        3.15
+      ],
+      "role": "SLAVE",
+      "online": true,
+      "battery_pct": 88.99,
+      "rssi_dbm": -84,
+      "snr_db": 8.1,
+      "spreading_factor": 9,
+      "frequency_mhz": 865.4025,
+      "election_score": 76.9,
+      "last_seq": 1,
+      "packets_sent": 1,
+      "packets_buffered": 0,
+      "updated_at": "2026-12-18T17:05:06.043Z"
+    },
+    {
+      "node_id": "NODE-Z3",
+      "bridge_id": "BRG-GODAVARI-01",
+      "label": "Midspan Hub Node",
+      "short_label": "N3 · Mid",
+      "zone_id": "Z3-MIDSPAN",
+      "is_base_station": false,
+      "sensor_ids": [
+        "SEN-04",
+        "SEN-05",
+        "SEN-06"
+      ],
+      "position_3d": [
+        0,
+        2.55,
+        -3.2
+      ],
+      "role": "SLAVE",
+      "online": true,
+      "battery_pct": 95.97,
+      "rssi_dbm": -79,
+      "snr_db": 9.4,
+      "spreading_factor": 8,
+      "frequency_mhz": 865.985,
+      "election_score": 83.8,
+      "last_seq": 3,
+      "packets_sent": 3,
+      "packets_buffered": 0,
+      "updated_at": "2026-12-18T17:05:06.043Z"
+    },
+    {
+      "node_id": "NODE-Z4",
+      "bridge_id": "BRG-GODAVARI-01",
+      "label": "West Pylon Relay",
+      "short_label": "N4 · Pylon",
+      "zone_id": "Z4-PYLON-WEST",
+      "is_base_station": false,
+      "sensor_ids": [
+        "SEN-07"
+      ],
+      "position_3d": [
+        -6.5,
+        7.25,
+        -1.65
+      ],
+      "role": "SLAVE",
+      "online": true,
+      "battery_pct": 90.99,
+      "rssi_dbm": -81,
+      "snr_db": 8.9,
+      "spreading_factor": 8,
+      "frequency_mhz": 865.4025,
+      "election_score": 80.2,
+      "last_seq": 1,
+      "packets_sent": 1,
+      "packets_buffered": 0,
+      "updated_at": "2026-12-18T17:05:06.043Z"
+    },
+    {
+      "node_id": "NODE-Z5",
+      "bridge_id": "BRG-GODAVARI-01",
+      "label": "East Abutment Relay",
+      "short_label": "N5 · East",
+      "zone_id": "Z5-ABUTMENT-EAST",
+      "is_base_station": false,
+      "sensor_ids": [
+        "SEN-08"
+      ],
+      "position_3d": [
+        12,
+        2.35,
+        -3.15
+      ],
+      "role": "SLAVE",
+      "online": true,
+      "battery_pct": 91.99,
+      "rssi_dbm": -71,
+      "snr_db": 10.8,
+      "spreading_factor": 7,
+      "frequency_mhz": 865.0625,
+      "election_score": 88.3,
+      "last_seq": 1,
+      "packets_sent": 1,
+      "packets_buffered": 0,
+      "updated_at": "2026-12-18T17:05:06.043Z"
+    },
+    {
+      "node_id": "NODE-Z6",
+      "bridge_id": "BRG-GODAVARI-01",
+      "label": "South Pier Relay",
+      "short_label": "N6 · Pier",
+      "zone_id": "Z6-PIER-SOUTH",
+      "is_base_station": false,
+      "sensor_ids": [
+        "SEN-09"
+      ],
+      "position_3d": [
+        6.5,
+        2.25,
+        3.15
+      ],
+      "role": "SLAVE",
+      "online": true,
+      "battery_pct": 85.97,
+      "rssi_dbm": -78,
+      "snr_db": 9.1,
+      "spreading_factor": 8,
+      "frequency_mhz": 865.985,
+      "election_score": 80.3,
+      "last_seq": 3,
+      "packets_sent": 3,
+      "packets_buffered": 0,
+      "updated_at": "2026-12-18T17:05:06.043Z"
+    }
+  ]
+}

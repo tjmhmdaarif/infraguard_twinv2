@@ -1,0 +1,8 @@
+{
+  "name": "Remix InfraGuard — Smart Bridge Digital Twin",
+  "description": "Real-time 3D bridge digital twin, ESP32 and Node-RED telemetry monitoring, reactive alert acknowledgment with SLA escalation, multi-channel alert routing, and automated compliance reporting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,245 @@
+{
+  "synced_at": "2026-12-18T17:05:06.049Z",
+  "bridge_id": "BRG-GODAVARI-01",
+  "count": 9,
+  "events": [
+    {
+      "event_id": "MEV-MXT8O2DB-8727B",
+      "bridge_id": "BRG-GODAVARI-01",
+      "event_type": "FLUSH_COMPLETED",
+      "title": "Verified Flush Complete (3 packets)",
+      "detail": "Re-verified 3 buffered SHA-256 packets from NODE-Z5 to GW-BASE-01 with 0 packet loss. Leadership returned to Land Base Station.",
+      "actor": "Operator",
+      "score_snapshot": [],
+      "created_at": "2026-12-18T17:05:06.043Z"
+    },
+    {
+      "event_id": "MEV-MXT8O2D6-A7E0C",
+      "bridge_id": "BRG-GODAVARI-01",
+      "event_type": "BASE_RECONNECTED",
+      "title": "Land Base Station Reconnected",
+      "detail": "Uplink to GW-BASE-01 patched. Flushing 3 buffered packets from NODE-Z5 for SHA-256 verification.",
+      "actor": "Operator",
+      "score_snapshot": [],
+      "created_at": "2026-12-18T17:05:06.041Z"
+    },
+    {
+      "event_id": "MEV-MXT8O11X-AB2CA",
+      "bridge_id": "BRG-GODAVARI-01",
+      "event_type": "SUB_MASTER_ELECTED",
+      "title": "NODE-Z5 Promoted to Substitute Master",
+      "detail": "Auto-elected by highest composite signal + battery score (86.3, -73 dBm, 91.99% battery).",
+      "actor": "Election Engine",
+      "score_snapshot": [
+        {
+          "node_id": "NODE-Z5",
+          "score": 86.3,
+          "rssi_dbm": -73,
+          "battery_pct": 91.99
+        },
+        {
+          "node_id": "NODE-Z3",
+          "score": 81.9,
+          "rssi_dbm": -81,
+          "battery_pct": 95.98
+        },
+        {
+          "node_id": "NODE-Z4",
+          "score": 78.3,
+          "rssi_dbm": -83,
+          "battery_pct": 90.99
+        },
+        {
+          "node_id": "NODE-Z6",
+          "score": 78.3,
+          "rssi_dbm": -80,
+          "battery_pct": 85.98
+        },
+        {
+          "node_id": "NODE-Z2",
+          "score": 75,
+          "rssi_dbm": -86,
+          "battery_pct": 88.99
+        },
+        {
+          "node_id": "NODE-Z1",
+          "score": 73.4,
+          "rssi_dbm": -90,
+          "battery_pct": 92.98
+        }
+      ],
+      "created_at": "2026-12-18T17:05:04.346Z"
+    },
+    {
+      "event_id": "MEV-MXT8O11X-736F4",
+      "bridge_id": "BRG-GODAVARI-01",
+      "event_type": "BASE_CUTOFF",
+      "title": "Base Station Cut Off · Base Station Power Loss",
+      "detail": "Base Station Power Loss — bridge nodes switching to substitute-master buffering.",
+      "actor": "Operator",
+      "score_snapshot": [
+        {
+          "node_id": "NODE-Z5",
+          "score": 86.3,
+          "rssi_dbm": -73,
+          "battery_pct": 91.99
+        },
+        {
+          "node_id": "NODE-Z3",
+          "score": 81.9,
+          "rssi_dbm": -81,
+          "battery_pct": 95.98
+        },
+        {
+          "node_id": "NODE-Z4",
+          "score": 78.3,
+          "rssi_dbm": -83,
+          "battery_pct": 90.99
+        },
+        {
+          "node_id": "NODE-Z6",
+          "score": 78.3,
+          "rssi_dbm": -80,
+          "battery_pct": 85.98
+        },
+        {
+          "node_id": "NODE-Z2",
+          "score": 75,
+          "rssi_dbm": -86,
+          "battery_pct": 88.99
+        },
+        {
+          "node_id": "NODE-Z1",
+          "score": 73.4,
+          "rssi_dbm": -90,
+          "battery_pct": 92.98
+        }
+      ],
+      "created_at": "2026-12-18T17:05:04.337Z"
+    },
+    {
+      "event_id": "MEV-MXT8N3HH-F3155",
+      "bridge_id": "BRG-GODAVARI-01",
+      "event_type": "FLUSH_COMPLETED",
+      "title": "Verified Flush Complete (3 packets)",
+      "detail": "Re-verified 3 buffered SHA-256 packets from NODE-Z5 to GW-BASE-01 with 0 packet loss. Leadership returned to Land Base Station.",
+      "actor": "Operator",
+      "score_snapshot": [],
+      "created_at": "2026-12-18T17:04:20.833Z"
+    },
+    {
+      "event_id": "MEV-MXT8N3HD-31A3C",
+      "bridge_id": "BRG-GODAVARI-01",
+      "event_type": "BASE_RECONNECTED",
+      "title": "Land Base Station Reconnected",
+      "detail": "Uplink to GW-BASE-01 patched. Flushing 3 buffered packets from NODE-Z5 for SHA-256 verification.",
+      "actor": "Operator",
+      "score_snapshot": [],
+      "created_at": "2026-12-18T17:04:20.831Z"
+    },
+    {
+      "event_id": "MEV-MXT8N3B8-1AC6F",
+      "bridge_id": "BRG-GODAVARI-01",
+      "event_type": "SUB_MASTER_ELECTED",
+      "title": "NODE-Z5 Promoted to Substitute Master",
+      "detail": "Auto-elected by highest composite signal + battery score (86.3, -73 dBm, 91.99% battery).",
+      "actor": "Election Engine",
+      "score_snapshot": [
+        {
+          "node_id": "NODE-Z5",
+          "score": 86.3,
+          "rssi_dbm": -73,
+          "battery_pct": 91.99
+        },
+        {
+          "node_id": "NODE-Z3",
+          "score": 81.9,
+          "rssi_dbm": -81,
+          "battery_pct": 95.99
+        },
+        {
+          "node_id": "NODE-Z4",
+          "score": 78.3,
+          "rssi_dbm": -83,
+          "battery_pct": 90.99
+        },
+        {
+          "node_id": "NODE-Z6",
+          "score": 78.3,
+          "rssi_dbm": -80,
+          "battery_pct": 85.99
+        },
+        {
+          "node_id": "NODE-Z2",
+          "score": 75,
+          "rssi_dbm": -86,
+          "battery_pct": 88.99
+        },
+        {
+          "node_id": "NODE-Z1",
+          "score": 73.4,
+          "rssi_dbm": -90,
+          "battery_pct": 92.99
+        }
+      ],
+      "created_at": "2026-12-18T17:04:20.617Z"
+    },
+    {
+      "event_id": "MEV-MXT8N3B7-BDD50",
+      "bridge_id": "BRG-GODAVARI-01",
+      "event_type": "BASE_CUTOFF",
+      "title": "Base Station Cut Off · Base Station Power Loss",
+      "detail": "Base Station Power Loss — bridge nodes switching to substitute-master buffering.",
+      "actor": "Operator",
+      "score_snapshot": [
+        {
+          "node_id": "NODE-Z5",
+          "score": 86.3,
+          "rssi_dbm": -73,
+          "battery_pct": 91.99
+        },
+        {
+          "node_id": "NODE-Z3",
+          "score": 81.9,
+          "rssi_dbm": -81,
+          "battery_pct": 95.99
+        },
+        {
+          "node_id": "NODE-Z4",
+          "score": 78.3,
+          "rssi_dbm": -83,
+          "battery_pct": 90.99
+        },
+        {
+          "node_id": "NODE-Z6",
+          "score": 78.3,
+          "rssi_dbm": -80,
+          "battery_pct": 85.99
+        },
+        {
+          "node_id": "NODE-Z2",
+          "score": 75,
+          "rssi_dbm": -86,
+          "battery_pct": 88.99
+        },
+        {
+          "node_id": "NODE-Z1",
+          "score": 73.4,
+          "rssi_dbm": -90,
+          "battery_pct": 92.99
+        }
+      ],
+      "created_at": "2026-12-18T17:04:20.608Z"
+    },
+    {
+      "event_id": "MEV-MXT8MW79-EAD36",
+      "bridge_id": "BRG-GODAVARI-01",
+      "event_type": "PACKET_VERIFIED",
+      "title": "LoRaWAN Mesh Initialized",
+      "detail": "Land Base Station (GW-BASE-01) online as Master. 6 bridge slave nodes joined IN865 band plan.",
+      "actor": "Mesh Engine",
+      "score_snapshot": [],
+      "created_at": "2026-12-18T17:03:46.389Z"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+INFRAGUARD STRUCTURAL COMPLIANCE REPORT (RPT-1797603818672)
+====================================================================
+CERTIFICATION : ILLUSTRATIVE / NON-CERTIFIED DATA — INCLUDES SIMULATION OR DEMO TELEMETRY
+BRIDGE FILTER : BRG-COASTAL-02
+SOURCE FILTER : ALL | ZONE FILTER: ALL
+PERIOD        : 2026-12-17T14:23:38.670Z -> 2026-12-18T14:23:38.670Z
+--------------------------------------------------------------------
+KPI SUMMARY
+  Total Alerts      : 0
+  Critical / Warn   : 0 / 0
+  Unacknowledged    : 0 (Escalated: 0)
+  Acknowledged %    : 0%
+  Avg Response Time : 0s
+--------------------------------------------------------------------
+LATEST CALIBRATED SENSOR SNAPSHOTS
+  SEN-01 (Z1-DECK-NORTH) [SIMULATION]: 27.4 °C (raw 27.4) · Health 93/100 · NORMAL
+  SEN-02 (Z1-DECK-NORTH) [SIMULATION]: 63 % RH (raw 63) · Health 93/100 · NORMAL
+  SEN-03 (Z2-DRAINAGE) [SIMULATION]: 1.8 % Wet (raw 1005) · Health 100/100 · NORMAL
+  SEN-04 (Z3-MIDSPAN) [SIMULATION]: 0.18 m/s² (raw 0.18) · Health 96/100 · NORMAL
+  SEN-05 (Z3-MIDSPAN) [SIMULATION]: 0.28 m/s² (raw 0.28) · Health 95/100 · NORMAL
+  SEN-06 (Z3-MIDSPAN) [SIMULATION]: 0.28 m/s² (raw 0.28) · Health 95/100 · NORMAL
+  SEN-07 (Z4-PYLON-WEST) [SIMULATION]: 2950 kN (raw 2950) · Health 96/100 · NORMAL
+  SEN-08 (Z5-ABUTMENT-EAST) [SIMULATION]: 19.5 mm (raw 19.5) · Health 95/100 · NORMAL
+  SEN-09 (Z6-PIER-SOUTH) [SIMULATION]: 0.14 deg (raw 0.14) · Health 98/100 · NORMAL
+--------------------------------------------------------------------
+INCIDENT & ACKNOWLEDGMENT LOG

@@ -1,0 +1,54 @@
+# Render Blueprint for InfraGuard Bridge Digital Twin (Single Node 22 Web Service)
+# Note: Persistent Disks require a paid Render instance plan (starter or above).
+# If deploying on Render Free tier, remove the `disk:` block and `RENDER_DISK_PATH`
+# (runtime SQLite and infraguard_data/ files will reset on redeploys/spin-downs).
+
+services:
+  - type: web
+    name: infraguard-bridge-twin
+    runtime: node
+    plan: starter
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    disk:
+      name: infraguard-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.18.0
+      - key: RENDER_DISK_PATH
+        value: /var/data
+      - key: ACK_SIGNING_SECRET
+        generateValue: true
+      - key: DRY_RUN
+        value: "false"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: OTP_HMAC_SECRET
+        generateValue: true
+      - key: NOTIFICATION_AUTH_ROLLBACK
+        value: "false"
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_SECURE
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: MAIL_FROM_NAME
+        sync: false
+      - key: MAIL_REPLY_TO
+        sync: false
+      - key: ENABLE_SHARED_DEMO_SEND
+        sync: false

@@ -1,0 +1,12 @@
+node_modules
+dist
+data
+infraguard_data
+.aistudio
+.playwright-cli
+*.log
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.local

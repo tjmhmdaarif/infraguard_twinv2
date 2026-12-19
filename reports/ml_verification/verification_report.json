@@ -1,0 +1,406 @@
+{
+  "draft": false,
+  "verified": true,
+  "generated_at": "2026-12-18T20:21:41+0530",
+  "verdict": "PASS",
+  "summary": {
+    "checks_passed": 22,
+    "checks_total": 22
+  },
+  "runtime": {
+    "python": "3.14.9",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "onnxruntime": "1.32.0",
+    "git_commit": "b1b07cb9d8ae0d5ca0c1764ce0a5529c4d63bfda"
+  },
+  "dataset": {
+    "path": "data\\processed\\infraguard_verified_synth.parquet",
+    "rows_raw": 500000,
+    "rows_used": 500000,
+    "columns": 18,
+    "nulls_features_label": 0,
+    "class_counts": {
+      "NORMAL": 309635,
+      "SINGLE_SENSOR_FAULT": 46819,
+      "THERMAL_EXPANSION_DRIFT": 41626,
+      "CABLE_OVERLOAD": 58591,
+      "JOINT_LOCKUP": 27177,
+      "MASTER_NODE_CUTOFF": 16152
+    },
+    "stream_source": {
+      "CALIBRATED_SYNTH": 500000
+    },
+    "is_simulated": [
+      0
+    ]
+  },
+  "windows": {
+    "stride": 10,
+    "max_windows": 20000,
+    "total_windows": 20000,
+    "train_windows": 14000,
+    "test_windows": 6000,
+    "pure_test_windows": 5814,
+    "transition_test_windows": 186,
+    "test_start_min": 280000,
+    "test_start_max": 399980,
+    "last_test_row": 400039
+  },
+  "artifacts": {
+    "fault_classifier.onnx": {
+      "bytes": 9469538,
+      "sha256": "b564fc6fcdbf9c173b6fd5f4ba760ed4f9a6f757f78a81b2093c761a327a58ce"
+    },
+    "st_gae.onnx": {
+      "bytes": 7726,
+      "sha256": "8e92fc8789d31bcd1285830ebeb4bb2cf35d2b5682ea14ad2735e65b75ed00ae"
+    },
+    "classifier_scaler.json": {
+      "bytes": 3655
+    },
+    "test_starts.json": {
+      "bytes": 48017
+    },
+    "model_metrics.json": {
+      "bytes": 3584
+    }
+  },
+  "metrics_recomputed": {
+    "macro_f1": 0.9817489196861219,
+    "macro_f2": 0.9760429952254949,
+    "mcc": 0.9677754484313937,
+    "accuracy": 0.978156174750602,
+    "all_test_accuracy": 0.9703333333333334,
+    "critical_f2_3_4": 1.0,
+    "all_test_macro_f1": 0.9716500054512855,
+    "f1": {
+      "NORMAL": 0.9797415855798373,
+      "SINGLE_SENSOR_FAULT": 0.9107519325368939,
+      "THERMAL_EXPANSION_DRIFT": 1.0,
+      "CABLE_OVERLOAD": 1.0,
+      "JOINT_LOCKUP": 1.0,
+      "MASTER_NODE_CUTOFF": 1.0
+    },
+    "f2": {
+      "NORMAL": 0.9917969254618266,
+      "SINGLE_SENSOR_FAULT": 0.8644610458911419,
+      "THERMAL_EXPANSION_DRIFT": 1.0,
+      "CABLE_OVERLOAD": 1.0,
+      "JOINT_LOCKUP": 1.0,
+      "MASTER_NODE_CUTOFF": 1.0
+    },
+    "recall": {
+      "NORMAL": 1.0,
+      "SINGLE_SENSOR_FAULT": 0.8361290322580646,
+      "THERMAL_EXPANSION_DRIFT": 1.0,
+      "CABLE_OVERLOAD": 1.0,
+      "JOINT_LOCKUP": 1.0,
+      "MASTER_NODE_CUTOFF": 1.0
+    },
+    "precision": {
+      "NORMAL": 0.960287679799875,
+      "SINGLE_SENSOR_FAULT": 1.0,
+      "THERMAL_EXPANSION_DRIFT": 1.0,
+      "CABLE_OVERLOAD": 1.0,
+      "JOINT_LOCKUP": 1.0,
+      "MASTER_NODE_CUTOFF": 1.0
+    },
+    "support": {
+      "NORMAL": 3071,
+      "SINGLE_SENSOR_FAULT": 775,
+      "THERMAL_EXPANSION_DRIFT": 388,
+      "CABLE_OVERLOAD": 671,
+      "JOINT_LOCKUP": 678,
+      "MASTER_NODE_CUTOFF": 231
+    },
+    "evaluated_windows": 5814,
+    "transition_windows": 186,
+    "promotion_gate_pass": true
+  },
+  "metrics_reported": {
+    "model": "fault_classifier.onnx",
+    "backend": "LightGBM",
+    "classes": [
+      "NORMAL",
+      "SINGLE_SENSOR_FAULT",
+      "THERMAL_EXPANSION_DRIFT",
+      "CABLE_OVERLOAD",
+      "JOINT_LOCKUP",
+      "MASTER_NODE_CUTOFF"
+    ],
+    "onnx_class_order": [
+      "CABLE_OVERLOAD",
+      "JOINT_LOCKUP",
+      "MASTER_NODE_CUTOFF",
+      "NORMAL",
+      "SINGLE_SENSOR_FAULT",
+      "THERMAL_EXPANSION_DRIFT"
+    ],
+    "macro_f1": 0.9817489196861219,
+    "macro_f2": 0.9760429952254949,
+    "mcc": 0.9677754484313937,
+    "critical_f2_3_4": 1.0,
+    "f2": {
+      "NORMAL": 0.9917969254618266,
+      "SINGLE_SENSOR_FAULT": 0.8644610458911419,
+      "THERMAL_EXPANSION_DRIFT": 1.0,
+      "CABLE_OVERLOAD": 1.0,
+      "JOINT_LOCKUP": 1.0,
+      "MASTER_NODE_CUTOFF": 1.0
+    },
+    "recall": {
+      "NORMAL": 1.0,
+      "SINGLE_SENSOR_FAULT": 0.8361290322580646,
+      "THERMAL_EXPANSION_DRIFT": 1.0,
+      "CABLE_OVERLOAD": 1.0,
+      "JOINT_LOCKUP": 1.0,
+      "MASTER_NODE_CUTOFF": 1.0
+    },
+    "critical_classes_3_4_recall_100": true,
+    "promotion_gate_pass": true,
+    "onnx_latency": {
+      "p50_ms": 0.5967000033706427,
+      "p95_ms": 4.635335050988939,
+      "runs": 200
+    },
+    "precision": {
+      "NORMAL": 0.960287679799875,
+      "SINGLE_SENSOR_FAULT": 1.0,
+      "THERMAL_EXPANSION_DRIFT": 1.0,
+      "CABLE_OVERLOAD": 1.0,
+      "JOINT_LOCKUP": 1.0,
+      "MASTER_NODE_CUTOFF": 1.0
+    },
+    "f1": {
+      "NORMAL": 0.9797415855798373,
+      "SINGLE_SENSOR_FAULT": 0.9107519325368939,
+      "THERMAL_EXPANSION_DRIFT": 1.0,
+      "CABLE_OVERLOAD": 1.0,
+      "JOINT_LOCKUP": 1.0,
+      "MASTER_NODE_CUTOFF": 1.0
+    },
+    "support": {
+      "NORMAL": 3071,
+      "SINGLE_SENSOR_FAULT": 775,
+      "THERMAL_EXPANSION_DRIFT": 388,
+      "CABLE_OVERLOAD": 671,
+      "JOINT_LOCKUP": 678,
+      "MASTER_NODE_CUTOFF": 231
+    },
+    "evaluated_windows": 5814,
+    "transition_windows": 186,
+    "all_test_macro_f1": 0.9716500054512855,
+    "split": "time-based 70/30; gate on pure single-label windows, transitions reported separately"
+  },
+  "metric_deltas": {
+    "macro_f1": 0.0,
+    "macro_f2": 0.0,
+    "mcc": 0.0,
+    "critical_f2_3_4": 0.0,
+    "all_test_macro_f1": 0.0
+  },
+  "latency_probe": {
+    "p50_ms": 0.358999939635396,
+    "p95_ms": 2.9520449636038264,
+    "runs": 200
+  },
+  "checks": [
+    {
+      "check": "dataset_rows_match",
+      "pass": true,
+      "detail": "filtered rows 500000 == raw parquet rows 500000",
+      "expected": 500000,
+      "actual": 500000
+    },
+    {
+      "check": "dataset_no_nulls",
+      "pass": true,
+      "detail": "nulls in features+label: 0",
+      "expected": 0,
+      "actual": 0
+    },
+    {
+      "check": "labels_in_range",
+      "pass": true,
+      "detail": "labels present: [0, 1, 2, 3, 4, 5]",
+      "expected": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "actual": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "check": "labels_present",
+      "pass": true,
+      "detail": "all six classes have support",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "stream_source_calibrated_synth",
+      "pass": true,
+      "detail": "stream_source values: {'CALIBRATED_SYNTH': 500000}",
+      "expected": "CALIBRATED_SYNTH only",
+      "actual": {
+        "CALIBRATED_SYNTH": 500000
+      }
+    },
+    {
+      "check": "is_simulated_zero",
+      "pass": true,
+      "detail": "is_simulated values: [0]",
+      "expected": [
+        0
+      ],
+      "actual": [
+        0
+      ]
+    },
+    {
+      "check": "test_split_matches_saved",
+      "pass": true,
+      "detail": "recomputed 6000 test windows == saved 6000",
+      "expected": 6000,
+      "actual": 6000
+    },
+    {
+      "check": "train_test_disjoint",
+      "pass": true,
+      "detail": "train max start 279980 < test min start 280000",
+      "expected": 279980,
+      "actual": 280000
+    },
+    {
+      "check": "windows_within_rows",
+      "pass": true,
+      "detail": "last test window ends at row 400039 < 500000",
+      "expected": 500000,
+      "actual": 400039
+    },
+    {
+      "check": "test_pure_windows",
+      "pass": true,
+      "detail": "5814 pure / 186 transition test windows",
+      "expected": null,
+      "actual": 5814
+    },
+    {
+      "check": "scaler_86_static_plus_5_residuals",
+      "pass": true,
+      "detail": "scaler length 86 (68 static + 18 nonlinear); the 5 ST-GAE residuals are appended unscaled for 91 total",
+      "expected": 86,
+      "actual": 86
+    },
+    {
+      "check": "classifier_outputs",
+      "pass": true,
+      "detail": "ONNX outputs ['label', 'probabilities']",
+      "expected": [
+        "label",
+        "probabilities"
+      ],
+      "actual": [
+        "label",
+        "probabilities"
+      ]
+    },
+    {
+      "check": "classifier_output_6",
+      "pass": true,
+      "detail": "probabilities shape [None, 6]",
+      "expected": [
+        null,
+        6
+      ],
+      "actual": [
+        null,
+        6
+      ]
+    },
+    {
+      "check": "feature_width_91",
+      "pass": true,
+      "detail": "feature matrix (6000, 91)",
+      "expected": [
+        6000,
+        91
+      ],
+      "actual": [
+        6000,
+        91
+      ]
+    },
+    {
+      "check": "features_finite",
+      "pass": true,
+      "detail": "no NaN/inf in the 91-d test matrix",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "label_matches_argmax",
+      "pass": true,
+      "detail": "ONNX 'label' output equals argmax(probabilities) on all test windows",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "metrics_match_reported",
+      "pass": true,
+      "detail": "max abs delta 0.00e+00",
+      "expected": "within 1e-6",
+      "actual": 0.0
+    },
+    {
+      "check": "per_class_metrics_match",
+      "pass": true,
+      "detail": "max per-class delta 0.00e+00",
+      "expected": "within 1e-6",
+      "actual": 0.0
+    },
+    {
+      "check": "support_counts_match",
+      "pass": true,
+      "detail": "per-class support matches",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "evaluated_window_count",
+      "pass": true,
+      "detail": "reported 5814 == recomputed 5814",
+      "expected": 5814,
+      "actual": 5814
+    },
+    {
+      "check": "transition_window_count",
+      "pass": true,
+      "detail": "reported 186 == recomputed 186",
+      "expected": 186,
+      "actual": 186
+    },
+    {
+      "check": "promotion_gate",
+      "pass": true,
+      "detail": "macro F1 0.9817 >= 0.94 and critical recall 100% -> True",
+      "expected": true,
+      "actual": true
+    }
+  ],
+  "notes": [
+    "Metrics are computed on the saved held-out split of CALIBRATED_SYNTH / is_simulated=0 data, not on live field readings.",
+    "Latency probe is single-window CPU inference on this machine and will differ from training-time hardware.",
+    "Verified report generated by ml_engine/verify_ml.py; the dashboard Model page serves this JSON from /api/model/verification."
+  ]
+}

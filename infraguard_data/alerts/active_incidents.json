@@ -1,0 +1,595 @@
+{
+  "synced_at": "2026-12-18T14:26:36.054Z",
+  "total_active": 18,
+  "critical_active": 10,
+  "escalated_active": 18,
+  "incidents": [
+    {
+      "alert_id": "ALT-73570-46",
+      "created_at": "2026-12-18T13:11:13.568Z",
+      "updated_at": "2026-12-18T14:14:03.748Z",
+      "source_mode": "HARDWARE_MQTT",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z3-MIDSPAN",
+      "sensor_id": "SEN-06",
+      "severity": "CRITICAL",
+      "cause": "Real-Time Vertical Deck Impact & Structural Load Alert (SEN-06)",
+      "value_display": "4.92 m/s²",
+      "threshold_display": "> 4.5 m/s²",
+      "health_score": 61,
+      "status": "ESCALATED",
+      "dedupe_key": "HARDWARE_MQTT:BRG-GODAVARI-01:SEN-06",
+      "occurrence_count": 1,
+      "root_cause": "High-amplitude vertical acceleration recorded on center box girder, consistent with overweight dynamic axle impact.",
+      "contributing_factors": [
+        "Dynamic impact factor amplified by approach joint step or pavement bump",
+        "Concurrent stay cable load surge on SEN-07",
+        "Peak structural stress window requiring immediate verification"
+      ],
+      "recommended_actions": [
+        "Dispatch structural inspection team to Z3-MIDSPAN within SLA window",
+        "Verify expansion joint approach slab smoothness for impact amplification",
+        "Cross-correlate with SEN-07 cable tension before clearing critical alarm"
+      ],
+      "enrichment_source": "DETERMINISTIC",
+      "escalation_due_at": "2026-12-18T13:26:13.570Z",
+      "escalated_at": "2026-12-18T14:14:03.748Z"
+    },
+    {
+      "alert_id": "ALT-60786-37",
+      "created_at": "2026-12-08T05:42:40.682Z",
+      "updated_at": "2026-12-08T05:44:38.659Z",
+      "source_mode": "SIMULATION",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z1-DECK-NORTH",
+      "sensor_id": "SEN-01",
+      "severity": "WARNING",
+      "cause": "Deck Thermal Expansion Threshold Exceeded",
+      "value_display": "44.8 °C",
+      "threshold_display": "> 40 °C",
+      "health_score": 73,
+      "status": "ESCALATED",
+      "dedupe_key": "SIMULATION:BRG-GODAVARI-01:SEN-01",
+      "occurrence_count": 1,
+      "root_cause": "Sustained ambient solar heating combined with asphalt deck heat retention raised thermal probe above structural comfort band.",
+      "contributing_factors": [
+        "Peak afternoon solar irradiance on steel-concrete composite deck",
+        "Reduced longitudinal joint clearance margin during thermal peak",
+        "Co-occurring expansion joint displacement shift on Z5-ABUTMENT-EAST"
+      ],
+      "recommended_actions": [
+        "Verify expansion joint LVDT clearance on Z5-ABUTMENT-EAST",
+        "Inspect elastomeric bearing pads for binding or thermal creep",
+        "Log thermal cycle in daily structural compliance audit"
+      ],
+      "enrichment_source": "DETERMINISTIC",
+      "escalation_due_at": "2026-12-08T06:42:40.786Z",
+      "escalated_at": "2026-12-08T05:44:38.659Z"
+    },
+    {
+      "alert_id": "ALT-78572-21",
+      "created_at": "2026-12-08T05:42:40.682Z",
+      "updated_at": "2026-12-08T05:42:40.682Z",
+      "source_mode": "SIMULATION",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z5-ABUTMENT-EAST",
+      "sensor_id": "SEN-08",
+      "severity": "CRITICAL",
+      "cause": "Expansion Joint Displacement Out of Band",
+      "value_display": "54.6 mm",
+      "threshold_display": "> 52 mm",
+      "health_score": 63,
+      "status": "ESCALATED",
+      "dedupe_key": "SIMULATION:BRG-GODAVARI-01:SEN-08",
+      "occurrence_count": 1,
+      "root_cause": "Excessive longitudinal displacement at the Z5-ABUTMENT-EAST expansion joint (54.6 mm vs. 52 mm threshold), likely driven by extreme thermal movement, bearing restraint redistribution, or abutment substructure movement.",
+      "contributing_factors": [
+        "Extreme ambient temperature differentials inducing longitudinal superstructure contraction or expansion beyond normal operating limits.",
+        "Fouled, corroded, or seized expansion bearings forcing disproportionate thermal movement onto the East abutment joint.",
+        "East abutment settlement, tilting, or increased backfill earth pressure altering the nominal joint gap geometry."
+      ],
+      "recommended_actions": [
+        "Dispatch technicians to Z5-ABUTMENT-EAST to physically measure the expansion joint gap and inspect seals and bearings for binding, debris, or structural distress.",
+        "Cross-check SEN-08 telemetry against manual laser/caliper readings, sensor mounting integrity, and localized structural temperature data to rule out sensor drift.",
+        "Inspect the East abutment concrete seats, wingwalls, and approach slab for cracking or settlement, and escalate for load restriction if bearing lockup or substructure movement is confirmed."
+      ],
+      "enrichment_source": "GEMINI",
+      "escalation_due_at": "2026-12-08T05:59:38.572Z",
+      "escalated_at": "2026-12-08T05:42:40.682Z"
+    },
+    {
+      "alert_id": "ALT-57266-30",
+      "created_at": "2026-12-08T05:42:36.777Z",
+      "updated_at": "2026-12-08T05:42:36.777Z",
+      "source_mode": "SIMULATION",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z1-DECK-NORTH",
+      "sensor_id": "SEN-02",
+      "severity": "CRITICAL",
+      "cause": "High Atmospheric Moisture / Condensation Risk",
+      "value_display": "96.5 % RH",
+      "threshold_display": "> 94 % RH",
+      "health_score": 63,
+      "status": "ESCALATED",
+      "dedupe_key": "SIMULATION:BRG-GODAVARI-01:SEN-02",
+      "occurrence_count": 1,
+      "root_cause": "Relative humidity exceeded corrosion-acceleration threshold inside enclosed box girder and deck joints.",
+      "contributing_factors": [
+        "Monsoon front or coastal moisture intrusion across Z1-DECK-NORTH",
+        "Reduced dehumidifier airflow inside structural box sections",
+        "Elevated surface wetness detected downstream on Z2-DRAINAGE"
+      ],
+      "recommended_actions": [
+        "Inspect box girder ventilation louvers and drainage weep holes",
+        "Verify protective coating integrity at stay-cable anchorages",
+        "Cross-check with SEN-03 surface rain wetness trend"
+      ],
+      "enrichment_source": "DETERMINISTIC",
+      "escalation_due_at": "2026-12-08T05:57:37.266Z",
+      "escalated_at": "2026-12-08T05:42:36.777Z"
+    },
+    {
+      "alert_id": "ALT-58144-27",
+      "created_at": "2026-12-08T05:42:36.777Z",
+      "updated_at": "2026-12-08T05:42:36.777Z",
+      "source_mode": "SIMULATION",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z2-DRAINAGE",
+      "sensor_id": "SEN-03",
+      "severity": "CRITICAL",
+      "cause": "Deck Drainage Saturation & Heavy Runoff Alert",
+      "value_display": "90.7 % Wet (RAW 95 ADC)",
+      "threshold_display": "> 85 % Wet",
+      "health_score": 41,
+      "status": "ESCALATED",
+      "dedupe_key": "SIMULATION:BRG-GODAVARI-01:SEN-03",
+      "occurrence_count": 1,
+      "root_cause": "Calibrated rain sensor wetness exceeded safe deck runoff capacity, indicating heavy precipitation or blocked scupper drains.",
+      "contributing_factors": [
+        "Raw ESP32 RAIN ADC dropped sharply below wet-surface threshold",
+        "High surface film thickness increases vehicle hydroplaning hazard",
+        "Possible debris buildup in Z2-DRAINAGE scupper grates"
+      ],
+      "recommended_actions": [
+        "Dispatch maintenance crew to clear Z2-DRAINAGE scupper inlets",
+        "Activate wet-weather variable speed advisory signage on bridge approaches",
+        "Document storm runoff mitigation in municipal compliance log"
+      ],
+      "enrichment_source": "DETERMINISTIC",
+      "escalation_due_at": "2026-12-08T05:57:38.144Z",
+      "escalated_at": "2026-12-08T05:42:36.777Z"
+    },
+    {
+      "alert_id": "ALT-58258-16",
+      "created_at": "2026-12-08T05:42:36.777Z",
+      "updated_at": "2026-12-08T09:41:31.150Z",
+      "source_mode": "SIMULATION",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z3-MIDSPAN",
+      "sensor_id": "SEN-04",
+      "severity": "WARNING",
+      "cause": "Excessive Longitudinal Deck Vibration (AX)",
+      "value_display": "2.1 m/s²",
+      "threshold_display": "> 1.8 m/s²",
+      "health_score": 79,
+      "status": "ESCALATED",
+      "dedupe_key": "SIMULATION:BRG-GODAVARI-01:SEN-04",
+      "occurrence_count": 1,
+      "root_cause": "Braking or resonant multi-axle freight loading induced longitudinal deck oscillation exceeding nominal structural damping.",
+      "contributing_factors": [
+        "Heavy commercial vehicle deceleration across midspan expansion zone",
+        "Potential elastomeric damper wear at pylon/abutment interface",
+        "Concurrent vertical acceleration spike on SEN-06"
+      ],
+      "recommended_actions": [
+        "Dispatch field structural engineer for midspan girder & damper check",
+        "Review weigh-in-motion axle loads for overweight freight violations",
+        "Restrict heavy convoy spacing until vibration decays below 1.2 m/s²"
+      ],
+      "enrichment_source": "DETERMINISTIC",
+      "escalation_due_at": "2026-12-08T06:42:38.258Z",
+      "escalated_at": "2026-12-08T09:41:31.150Z"
+    },
+    {
+      "alert_id": "ALT-58453-29",
+      "created_at": "2026-12-08T05:42:36.777Z",
+      "updated_at": "2026-12-08T05:42:36.777Z",
+      "source_mode": "SIMULATION",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z3-MIDSPAN",
+      "sensor_id": "SEN-05",
+      "severity": "CRITICAL",
+      "cause": "Lateral Sway & Wind-Induced Oscillation (AY)",
+      "value_display": "3.15 m/s²",
+      "threshold_display": "> 3 m/s²",
+      "health_score": 63,
+      "status": "ESCALATED",
+      "dedupe_key": "SIMULATION:BRG-GODAVARI-01:SEN-05",
+      "occurrence_count": 1,
+      "root_cause": "Crosswind buffeting or eccentric lateral vehicle loading elevated transverse deck acceleration.",
+      "contributing_factors": [
+        "Gust loading perpendicular to bridge longitudinal axis",
+        "Asymmetric lane traffic distribution during heavy vehicle pass",
+        "Stay-cable harmonic vibration coupling"
+      ],
+      "recommended_actions": [
+        "Inspect stay-cable viscous dampers on West and East pylons",
+        "Monitor wind speed advisories and restrict high-profile vehicles if > 2.5 m/s²",
+        "Verify lateral guide bearings at abutments"
+      ],
+      "enrichment_source": "DETERMINISTIC",
+      "escalation_due_at": "2026-12-08T05:57:38.453Z",
+      "escalated_at": "2026-12-08T05:42:36.777Z"
+    },
+    {
+      "alert_id": "ALT-60371-78",
+      "created_at": "2026-12-08T05:42:36.777Z",
+      "updated_at": "2026-12-08T09:41:31.150Z",
+      "source_mode": "SIMULATION",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z3-MIDSPAN",
+      "sensor_id": "SEN-06",
+      "severity": "WARNING",
+      "cause": "Critical Vertical Deck Impact & Structural Load Spike (AZ)",
+      "value_display": "3.65 m/s²",
+      "threshold_display": "> 2.2 m/s²",
+      "health_score": 73,
+      "status": "ESCALATED",
+      "dedupe_key": "SIMULATION:BRG-GODAVARI-01:SEN-06",
+      "occurrence_count": 1,
+      "root_cause": "High-amplitude vertical acceleration recorded on center box girder, consistent with overweight dynamic axle impact.",
+      "contributing_factors": [
+        "Dynamic impact factor amplified by approach joint step or pavement bump",
+        "Concurrent stay cable load surge on SEN-07",
+        "Peak structural stress window requiring immediate verification"
+      ],
+      "recommended_actions": [
+        "Dispatch structural inspection team to Z3-MIDSPAN within SLA window",
+        "Verify expansion joint approach slab smoothness for impact amplification",
+        "Cross-correlate with SEN-07 cable tension before clearing critical alarm"
+      ],
+      "enrichment_source": "DETERMINISTIC",
+      "escalation_due_at": "2026-12-08T06:42:40.371Z",
+      "escalated_at": "2026-12-08T09:41:31.150Z"
+    },
+    {
+      "alert_id": "ALT-60470-52",
+      "created_at": "2026-12-08T05:42:36.777Z",
+      "updated_at": "2026-12-08T09:41:31.150Z",
+      "source_mode": "SIMULATION",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z4-PYLON-WEST",
+      "sensor_id": "SEN-07",
+      "severity": "WARNING",
+      "cause": "Stay Cable Over-Tension Alert",
+      "value_display": "4480 kN",
+      "threshold_display": "> 4200 kN",
+      "health_score": 76,
+      "status": "ESCALATED",
+      "dedupe_key": "SIMULATION:BRG-GODAVARI-01:SEN-07",
+      "occurrence_count": 1,
+      "root_cause": "Stay cable axial load exceeded nominal dead+live design threshold due to concentrated heavy deck loading.",
+      "contributing_factors": [
+        "Platoon of heavy freight vehicles occupying midspan simultaneously",
+        "Thermal contraction tightening cable preload",
+        "Adjacent midspan vertical acceleration surge"
+      ],
+      "recommended_actions": [
+        "Enforce single-truck spacing protocol on outer lanes",
+        "Inspect wedge anchorage block and load cell calibration at West Pylon",
+        "Run structural safety verification and export incident packet"
+      ],
+      "enrichment_source": "DETERMINISTIC",
+      "escalation_due_at": "2026-12-08T06:42:40.470Z",
+      "escalated_at": "2026-12-08T09:41:31.150Z"
+    },
+    {
+      "alert_id": "ALT-60663-85",
+      "created_at": "2026-12-08T05:42:36.777Z",
+      "updated_at": "2026-12-08T09:41:31.150Z",
+      "source_mode": "SIMULATION",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z6-PIER-SOUTH",
+      "sensor_id": "SEN-09",
+      "severity": "WARNING",
+      "cause": "Substructure Pier Tilt / Scour Anomaly",
+      "value_display": "1.48 deg",
+      "threshold_display": "> 0.85 deg",
+      "health_score": 73,
+      "status": "ESCALATED",
+      "dedupe_key": "SIMULATION:BRG-GODAVARI-01:SEN-09",
+      "occurrence_count": 1,
+      "root_cause": "Pier inclinometer detected angular drift beyond baseline tolerance, signaling potential foundation scour or hydraulic thrust.",
+      "contributing_factors": [
+        "Elevated river discharge velocity around South Pier footing",
+        "Subsurface sediment erosion or thermal sensor drift"
+      ],
+      "recommended_actions": [
+        "Schedule underwater sonar scour inspection around Z6-PIER-SOUTH",
+        "Cross-verify inclinometer zero-reference against total-station survey"
+      ],
+      "enrichment_source": "DETERMINISTIC",
+      "escalation_due_at": "2026-12-08T06:42:40.663Z",
+      "escalated_at": "2026-12-08T09:41:31.150Z"
+    },
+    {
+      "alert_id": "ALT-53699-86",
+      "created_at": "2026-12-08T05:42:31.063Z",
+      "updated_at": "2026-12-08T05:42:31.063Z",
+      "source_mode": "SIMULATION",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z3-MIDSPAN",
+      "sensor_id": "SEN-04",
+      "severity": "CRITICAL",
+      "cause": "Excessive Longitudinal Deck Vibration (AX)",
+      "value_display": "3.74 m/s²",
+      "threshold_display": "> 3.5 m/s²",
+      "health_score": 62,
+      "status": "ESCALATED",
+      "dedupe_key": "SIMULATION:BRG-GODAVARI-01:SEN-04",
+      "occurrence_count": 1,
+      "root_cause": "Braking or resonant multi-axle freight loading induced longitudinal deck oscillation exceeding nominal structural damping.",
+      "contributing_factors": [
+        "Heavy commercial vehicle deceleration across midspan expansion zone",
+        "Potential elastomeric damper wear at pylon/abutment interface",
+        "Concurrent vertical acceleration spike on SEN-06"
+      ],
+      "recommended_actions": [
+        "Dispatch field structural engineer for midspan girder & damper check",
+        "Review weigh-in-motion axle loads for overweight freight violations",
+        "Restrict heavy convoy spacing until vibration decays below 1.2 m/s²"
+      ],
+      "enrichment_source": "DETERMINISTIC",
+      "escalation_due_at": "2026-12-08T05:57:33.699Z",
+      "escalated_at": "2026-12-08T05:42:31.063Z"
+    },
+    {
+      "alert_id": "ALT-55147-23",
+      "created_at": "2026-12-08T05:42:31.063Z",
+      "updated_at": "2026-12-08T09:41:31.150Z",
+      "source_mode": "SIMULATION",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z3-MIDSPAN",
+      "sensor_id": "SEN-05",
+      "severity": "WARNING",
+      "cause": "Lateral Sway & Wind-Induced Oscillation (AY)",
+      "value_display": "2.12 m/s²",
+      "threshold_display": "> 1.5 m/s²",
+      "health_score": 76,
+      "status": "ESCALATED",
+      "dedupe_key": "SIMULATION:BRG-GODAVARI-01:SEN-05",
+      "occurrence_count": 1,
+      "root_cause": "Crosswind buffeting or eccentric lateral vehicle loading elevated transverse deck acceleration.",
+      "contributing_factors": [
+        "Gust loading perpendicular to bridge longitudinal axis",
+        "Asymmetric lane traffic distribution during heavy vehicle pass",
+        "Stay-cable harmonic vibration coupling"
+      ],
+      "recommended_actions": [
+        "Inspect stay-cable viscous dampers on West and East pylons",
+        "Monitor wind speed advisories and restrict high-profile vehicles if > 2.5 m/s²",
+        "Verify lateral guide bearings at abutments"
+      ],
+      "enrichment_source": "DETERMINISTIC",
+      "escalation_due_at": "2026-12-08T06:42:35.147Z",
+      "escalated_at": "2026-12-08T09:41:31.150Z"
+    },
+    {
+      "alert_id": "ALT-55635-50",
+      "created_at": "2026-12-08T05:42:31.063Z",
+      "updated_at": "2026-12-08T05:42:31.063Z",
+      "source_mode": "SIMULATION",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z3-MIDSPAN",
+      "sensor_id": "SEN-06",
+      "severity": "CRITICAL",
+      "cause": "Critical Vertical Deck Impact & Structural Load Spike (AZ)",
+      "value_display": "5.18 m/s²",
+      "threshold_display": "> 4.5 m/s²",
+      "health_score": 59,
+      "status": "ESCALATED",
+      "dedupe_key": "SIMULATION:BRG-GODAVARI-01:SEN-06",
+      "occurrence_count": 1,
+      "root_cause": "High-amplitude vertical acceleration recorded on center box girder, consistent with overweight dynamic axle impact.",
+      "contributing_factors": [
+        "Dynamic impact factor amplified by approach joint step or pavement bump",
+        "Concurrent stay cable load surge on SEN-07",
+        "Peak structural stress window requiring immediate verification"
+      ],
+      "recommended_actions": [
+        "Dispatch structural inspection team to Z3-MIDSPAN within SLA window",
+        "Verify expansion joint approach slab smoothness for impact amplification",
+        "Cross-correlate with SEN-07 cable tension before clearing critical alarm"
+      ],
+      "enrichment_source": "DETERMINISTIC",
+      "escalation_due_at": "2026-12-08T05:57:35.635Z",
+      "escalated_at": "2026-12-08T05:42:31.063Z"
+    },
+    {
+      "alert_id": "ALT-56759-63",
+      "created_at": "2026-12-08T05:42:31.063Z",
+      "updated_at": "2026-12-08T05:42:31.063Z",
+      "source_mode": "SIMULATION",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z4-PYLON-WEST",
+      "sensor_id": "SEN-07",
+      "severity": "CRITICAL",
+      "cause": "Stay Cable Over-Tension Alert",
+      "value_display": "5040 kN",
+      "threshold_display": "> 4900 kN",
+      "health_score": 63,
+      "status": "ESCALATED",
+      "dedupe_key": "SIMULATION:BRG-GODAVARI-01:SEN-07",
+      "occurrence_count": 1,
+      "root_cause": "Stay cable axial load exceeded nominal dead+live design threshold due to concentrated heavy deck loading.",
+      "contributing_factors": [
+        "Platoon of heavy freight vehicles occupying midspan simultaneously",
+        "Thermal contraction tightening cable preload",
+        "Adjacent midspan vertical acceleration surge"
+      ],
+      "recommended_actions": [
+        "Enforce single-truck spacing protocol on outer lanes",
+        "Inspect wedge anchorage block and load cell calibration at West Pylon",
+        "Run structural safety verification and export incident packet"
+      ],
+      "enrichment_source": "DETERMINISTIC",
+      "escalation_due_at": "2026-12-08T05:57:36.759Z",
+      "escalated_at": "2026-12-08T05:42:31.063Z"
+    },
+    {
+      "alert_id": "ALT-67867-44",
+      "created_at": "2026-12-07T18:56:07.616Z",
+      "updated_at": "2026-12-08T04:23:12.426Z",
+      "source_mode": "SIMULATION",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z1-DECK-NORTH",
+      "sensor_id": "SEN-01",
+      "severity": "WARNING",
+      "cause": "Deck Thermal Expansion Threshold Exceeded",
+      "value_display": "44.8 °C",
+      "threshold_display": "> 40 °C",
+      "health_score": 73,
+      "status": "ESCALATED",
+      "dedupe_key": "SIMULATION:BRG-GODAVARI-01:SEN-01",
+      "occurrence_count": 1,
+      "root_cause": "Sustained ambient solar heating combined with asphalt deck heat retention raised thermal probe above structural comfort band.",
+      "contributing_factors": [
+        "Peak afternoon solar irradiance on steel-concrete composite deck",
+        "Reduced longitudinal joint clearance margin during thermal peak",
+        "Co-occurring expansion joint displacement shift on Z5-ABUTMENT-EAST"
+      ],
+      "recommended_actions": [
+        "Verify expansion joint LVDT clearance on Z5-ABUTMENT-EAST",
+        "Inspect elastomeric bearing pads for binding or thermal creep",
+        "Log thermal cycle in daily structural compliance audit"
+      ],
+      "enrichment_source": "DETERMINISTIC",
+      "escalation_due_at": "2026-12-07T19:56:07.867Z",
+      "escalated_at": "2026-12-08T04:23:12.426Z"
+    },
+    {
+      "alert_id": "ALT-68018-80",
+      "created_at": "2026-12-07T18:56:07.616Z",
+      "updated_at": "2026-12-08T04:23:12.426Z",
+      "source_mode": "SIMULATION",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z5-ABUTMENT-EAST",
+      "sensor_id": "SEN-08",
+      "severity": "CRITICAL",
+      "cause": "Expansion Joint Displacement Out of Band",
+      "value_display": "54.6 mm",
+      "threshold_display": "> 52 mm",
+      "health_score": 63,
+      "status": "ESCALATED",
+      "dedupe_key": "SIMULATION:BRG-GODAVARI-01:SEN-08",
+      "occurrence_count": 1,
+      "root_cause": "East abutment longitudinal movement exceeded expected thermal-strain envelope.",
+      "contributing_factors": [
+        "Extreme diurnal temperature swing or seized sliding bearing plate",
+        "Accumulated debris inside modular expansion joint gap"
+      ],
+      "recommended_actions": [
+        "Perform visual gap measurement and clear joint seal channels",
+        "Inspect pot/spherical bearings at Z5-ABUTMENT-EAST"
+      ],
+      "enrichment_source": "DETERMINISTIC",
+      "escalation_due_at": "2026-12-07T19:11:08.018Z",
+      "escalated_at": "2026-12-08T04:23:12.426Z"
+    },
+    {
+      "alert_id": "ALT-1003",
+      "created_at": "2026-12-07T16:35:19.963Z",
+      "updated_at": "2026-12-07T17:19:18.031Z",
+      "source_mode": "DEMO",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z4-PYLON-WEST",
+      "sensor_id": "SEN-07",
+      "severity": "CRITICAL",
+      "cause": "Stay Cable Tension Excursion",
+      "value_display": "4,965 kN",
+      "threshold_display": "> 4,900 kN",
+      "health_score": 61,
+      "status": "ESCALATED",
+      "dedupe_key": "DEMO:BRG-GODAVARI-01:SEN-07",
+      "occurrence_count": 1,
+      "root_cause": "Stay cable axial load exceeded nominal dead+live design threshold due to concentrated heavy deck loading.",
+      "contributing_factors": [
+        "Platoon of heavy freight vehicles occupying midspan simultaneously",
+        "Thermal contraction tightening cable preload",
+        "Adjacent midspan vertical acceleration surge"
+      ],
+      "recommended_actions": [
+        "Enforce single-truck spacing protocol on outer lanes",
+        "Inspect wedge anchorage block and load cell calibration at West Pylon",
+        "Run structural safety verification and export incident packet"
+      ],
+      "enrichment_source": "DETERMINISTIC",
+      "escalation_due_at": "2026-12-07T16:50:19.963Z",
+      "escalated_at": "2026-12-07T17:19:18.031Z"
+    },
+    {
+      "alert_id": "ALT-1002",
+      "created_at": "2026-12-07T16:23:19.963Z",
+      "updated_at": "2026-12-07T17:23:48.035Z",
+      "source_mode": "DEMO",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z2-DRAINAGE",
+      "sensor_id": "SEN-03",
+      "severity": "WARNING",
+      "cause": "Deck Scupper Runoff Accumulation",
+      "value_display": "69.4 % Wet (RAW 313 ADC)",
+      "threshold_display": "> 65.0 % Wet",
+      "health_score": 76,
+      "status": "ESCALATED",
+      "dedupe_key": "DEMO:BRG-GODAVARI-01:SEN-03",
+      "occurrence_count": 3,
+      "root_cause": "Calibrated rain sensor wetness exceeded safe deck runoff capacity, indicating heavy precipitation or blocked scupper drains.",
+      "contributing_factors": [
+        "Raw ESP32 RAIN ADC dropped sharply below wet-surface threshold",
+        "High surface film thickness increases vehicle hydroplaning hazard",
+        "Possible debris buildup in Z2-DRAINAGE scupper grates"
+      ],
+      "recommended_actions": [
+        "Dispatch maintenance crew to clear Z2-DRAINAGE scupper inlets",
+        "Activate wet-weather variable speed advisory signage on bridge approaches",
+        "Document storm runoff mitigation in municipal compliance log"
+      ],
+      "enrichment_source": "DETERMINISTIC",
+      "escalation_due_at": "2026-12-07T17:23:19.963Z",
+      "escalated_at": "2026-12-07T17:23:48.035Z"
+    }
+  ],
+  "recent_resolved": [
+    {
+      "alert_id": "ALT-1001",
+      "created_at": "2026-12-07T15:59:19.963Z",
+      "updated_at": "2026-12-07T15:59:19.963Z",
+      "source_mode": "DEMO",
+      "bridge_id": "BRG-GODAVARI-01",
+      "zone_id": "Z3-MIDSPAN",
+      "sensor_id": "SEN-06",
+      "severity": "CRITICAL",
+      "cause": "Vertical Deck Impact Spike (AZ)",
+      "value_display": "4.82 m/s²",
+      "threshold_display": "> 4.50 m/s²",
+      "health_score": 58,
+      "status": "ACKNOWLEDGED",
+      "dedupe_key": "DEMO:BRG-GODAVARI-01:SEN-06",
+      "occurrence_count": 2,
+      "root_cause": "High-amplitude vertical acceleration recorded on center box girder, consistent with overweight dynamic axle impact.",
+      "contributing_factors": [
+        "Dynamic impact factor amplified by approach joint step or pavement bump",
+        "Concurrent stay cable load surge on SEN-07",
+        "Peak structural stress window requiring immediate verification"
+      ],
+      "recommended_actions": [
+        "Dispatch structural inspection team to Z3-MIDSPAN within SLA window",
+        "Verify expansion joint approach slab smoothness for impact amplification",
+        "Cross-correlate with SEN-07 cable tension before clearing critical alarm"
+      ],
+      "enrichment_source": "DETERMINISTIC",
+      "escalation_due_at": "2026-12-07T16:14:19.963Z",
+      "escalated_at": null
+    }
+  ]
+}

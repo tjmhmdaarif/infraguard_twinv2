@@ -1,0 +1,60 @@
+{
+  "synced_at": "2026-12-18T14:26:36.054Z",
+  "sqlite_file": "data/infraguard.db",
+  "table_counts": {
+    "telemetry_rows": 365,
+    "alerts_rows": 19,
+    "acknowledgments_rows": 1,
+    "notifications_rows": 41,
+    "reports_rows": 3,
+    "users_rows": 0,
+    "signin_events_rows": 0,
+    "routing_rules_rows": 3
+  },
+  "kpis": {
+    "total_alerts": 19,
+    "critical_count": 11,
+    "warning_count": 8,
+    "info_count": 0,
+    "unacknowledged_count": 18,
+    "acknowledged_count": 1,
+    "escalated_count": 18,
+    "acknowledged_pct": 5.3,
+    "avg_response_seconds": 184
+  },
+  "settings_summary": {
+    "dry_run": false,
+    "gmail_recipients": [
+      "23ec066@drngpit.ac.in",
+      "23ec074@drngpit.ac.in",
+      "23ec105@drngpit.ac.in"
+    ],
+    "escalation_gmail": "23ec066@drngpit.ac.in",
+    "sla_critical_minutes": 15,
+    "sla_warning_minutes": 60,
+    "mqtt_topic": "infraguard/sensors"
+  },
+  "compliance_reports_index": [
+    {
+      "report_id": "RPT-1796704140823",
+      "generated_at": "2026-12-08T04:29:00.822Z",
+      "source_mode": "ALL",
+      "format": "JSON",
+      "certified": false
+    },
+    {
+      "report_id": "RPT-1796664277816",
+      "generated_at": "2026-12-07T17:24:37.816Z",
+      "source_mode": "HARDWARE_MQTT",
+      "format": "CSV",
+      "certified": true
+    },
+    {
+      "report_id": "RPT-1796661689038",
+      "generated_at": "2026-12-07T16:41:29.037Z",
+      "source_mode": "HARDWARE_MQTT",
+      "format": "SUMMARY",
+      "certified": true
+    }
+  ]
+}
