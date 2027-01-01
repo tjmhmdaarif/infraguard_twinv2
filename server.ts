@@ -983,7 +983,7 @@ async function buildExpressApp(): Promise<express.Express> {
         reqOrigin,
       });
       const sentCount = logs.filter((l) => l.channel === 'EMAIL' && l.status === 'SENT').length;
-      const firstErr = logs.find((l) => l.error_message)?.error_message;
+      const firstErr = logs.find((l) => l.channel === 'EMAIL' && l.status === 'FAILED' && l.error_message)?.error_message;
       const authError = Boolean(firstErr && /Gmail API (401|403)/.test(firstErr));
       return res.json({
         ok: sentCount > 0,
@@ -992,7 +992,7 @@ async function buildExpressApp(): Promise<express.Express> {
         recipient,
         alert: targetAlert,
         logs,
-        error: sentCount > 0 ? undefined : firstErr || 'Gmail delivery did not complete',
+        error: sentCount > 0 ? undefined : firstErr || 'Email delivery did not complete',
       });
     } catch (err: any) {
       return res.status(500).json({ ok: false, error: err?.message || 'Real-time mail dispatch failed' });

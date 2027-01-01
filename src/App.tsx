@@ -1103,7 +1103,9 @@ export default function App() {
         setEmailNotice(null);
         showToast(`Real-time CRITICAL alert sent to ${data.recipient}!`);
       } else {
-        const errMsg = data.error || 'Real-time alert email failed.';
+        const errMsg = typeof data.error === 'string' && data.error.trim()
+          ? data.error
+          : `Real-time alert email failed (HTTP ${res.status}).`;
         setEmailNotice(errMsg);
         showToast(errMsg);
       }
