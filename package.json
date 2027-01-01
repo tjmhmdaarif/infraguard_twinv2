@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
+    "smtp:check": "node --import tsx scripts/smtp-check.ts",
     "test:platform": "node --import tsx --test --test-force-exit tests/platform.test.ts",
     "test:mesh": "node --import tsx --test --test-force-exit tests/mesh.test.ts",
     "test:twin": "node --import tsx --test --test-force-exit tests/twin.test.ts"
