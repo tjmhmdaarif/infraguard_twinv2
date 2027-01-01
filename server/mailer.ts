@@ -35,7 +35,9 @@ function readSharedMailerConfig(): SharedMailerConfig | null {
   const fromName = (process.env.MAIL_FROM_NAME || SERVICE_NAME).trim() || SERVICE_NAME;
   const replyTo = (process.env.MAIL_REPLY_TO || from).trim();
 
-  if (!user || !pass || !EMAIL_RE.test(user) || !EMAIL_RE.test(from)) return null;
+  // SMTP_USER may be a relay login name (SendGrid uses "apikey"), not only an address.
+  // The sender (MAIL_FROM or SMTP_USER) must always be a real address.
+  if (!user || !pass || !EMAIL_RE.test(from)) return null;
   if (!Number.isFinite(port) || port < 1 || port > 65535) return null;
 
   const secure = process.env.SMTP_SECURE

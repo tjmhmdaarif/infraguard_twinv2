@@ -108,3 +108,21 @@ test('validation failures are not retryable', async () => {
     }
   );
 });
+
+test('relay login name "apikey" is accepted when MAIL_FROM is a real address', async () => {
+  const { getMailerStatus } = await import('../server/mailer.ts');
+  const saved = { ...process.env };
+  try {
+    process.env.SMTP_HOST = 'smtp.sendgrid.net';
+    process.env.SMTP_PORT = '2525';
+    process.env.SMTP_USER = 'apikey';
+    process.env.SMTP_PASS = 'key-placeholder';
+    process.env.MAIL_FROM = 'alerts@example.com';
+    const status = getMailerStatus();
+    assert.equal(status.transport, 'smtp');
+    assert.equal(status.port, 2525);
+    assert.equal(status.from, 'alerts@example.com');
+  } finally {
+    process.env = saved;
+  }
+});
