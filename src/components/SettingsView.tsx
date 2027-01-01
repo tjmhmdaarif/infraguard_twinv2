@@ -842,7 +842,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                               <div className="mt-1 text-slate-600 dark:text-slate-400 leading-relaxed">
                                 {mailerStatus?.transport === 'smtp'
                                   ? `From ${mailerStatus.fromName} <${mailerStatus.from}> · ${mailerStatus.host}:${mailerStatus.port}${mailerStatus.secure ? ' (TLS)' : ''}`
-                                  : 'Set SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASS (Google App Password). Then set ENABLE_SHARED_DEMO_SEND=true to send demos without Google.'}
+                                  : 'Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and MAIL_FROM. For Brevo, use your account login and SMTP key.'}
                               </div>
                               <div className="mt-2 flex flex-wrap items-center gap-2">
                                 <button
