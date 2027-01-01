@@ -126,3 +126,25 @@ test('relay login name "apikey" is accepted when MAIL_FROM is a real address', a
     process.env = saved;
   }
 });
+
+test('Brevo relay uses only port 2525 with STARTTLS', async () => {
+  const { getMailerStatus } = await import('../server/mailer.ts');
+  const saved = { ...process.env };
+  try {
+    process.env.SMTP_HOST = 'smtp-relay.brevo.com';
+    process.env.SMTP_PORT = '2525';
+    process.env.SMTP_SECURE = 'true';
+    process.env.SMTP_USER = 'brevo-login@example.com';
+    process.env.SMTP_PASS = 'key-placeholder';
+    process.env.MAIL_FROM = 'sender@example.com';
+    const status = getMailerStatus();
+    assert.equal(status.transport, 'smtp');
+    assert.equal(status.port, 2525);
+    assert.equal(status.secure, false);
+    assert.deepEqual(smtpAttemptPlan({ host: status.host!, port: status.port!, secure: status.secure! }), [
+      { port: 2525, secure: false },
+    ]);
+  } finally {
+    process.env = saved;
+  }
+});

@@ -27,7 +27,7 @@ export interface MailerStatus {
 
 function readSharedMailerConfig(): SharedMailerConfig | null {
   const host = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
-  // Same method as the WindSense project: Gmail on 587 with STARTTLS.
+  // Relay providers such as Brevo use STARTTLS on 2525; only 465 uses implicit TLS.
   const port = Number.parseInt(process.env.SMTP_PORT || '587', 10);
   const user = (process.env.SMTP_USER || '').trim();
   const pass = process.env.SMTP_PASS || '';
@@ -40,9 +40,7 @@ function readSharedMailerConfig(): SharedMailerConfig | null {
   if (!user || !pass || !EMAIL_RE.test(from)) return null;
   if (!Number.isFinite(port) || port < 1 || port > 65535) return null;
 
-  const secure = process.env.SMTP_SECURE
-    ? process.env.SMTP_SECURE === 'true'
-    : port === 465;
+  const secure = port === 465;
 
   return {
     host,
@@ -70,6 +68,7 @@ function createTransport(config: SharedMailerConfig): Transporter {
     maxConnections: 1,
     maxMessages: 50,
     tls: { rejectUnauthorized: true },
+    requireTLS: !config.secure,
     connectionTimeout: 8_000,
     greetingTimeout: 8_000,
     socketTimeout: 30_000,
@@ -250,7 +249,7 @@ export async function sendSharedMailerMessage(
                     transport: 'smtp',
                     retryable: false,
                     error:
-                      'SMTP authentication failed. Check SMTP_USER and SMTP_PASS (use a Google App Password, not your normal password).',
+                      'SMTP authentication failed. Check SMTP_USER and SMTP_PASS; for Brevo, use the account login and SMTP key.',
                     authError: true,
                   };
                 }
